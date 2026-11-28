@@ -1,0 +1,2596 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Aethelgard Online</title>
+<style>
+*{box-sizing:border-box;image-rendering:pixelated}
+body{margin:0;padding:12px;background:radial-gradient(circle at 50% 0,#263a2a,#080a09);color:#f0f0f0;font:13px Verdana,Tahoma,sans-serif;text-align:center}
+h1{color:#d4af37;text-shadow:2px 2px #000;font-size:22px;margin:6px}
+.hidden{display:none!important}
+.pn{background:linear-gradient(#29221c,#171411);border:3px solid #5c4a3b;padding:14px;margin:10px auto;max-width:460px;text-align:left;box-shadow:0 6px 0 #090807}
+select,input,button{font:inherit}
+select,input[type=color]{width:100%;padding:7px;background:#363028;color:#fff;border:1px solid #8c7355;margin:4px 0 10px}
+input[type=color]{height:38px}
+button{background:#8c7355;color:#fff;border:1px solid #d4af37;padding:5px 10px;cursor:pointer;font-weight:bold}
+button:hover{background:#a38865}
+.big{width:100%;padding:11px;font-size:15px}
+#gc{position:relative;width:min(920px,100%);margin:6px auto;border:4px solid #4a3b2c;background:#000}#gc.combat-mode{width:min(700px,100%)}
+#cv{display:block;width:100%;height:auto;cursor:pointer}
+#win{position:absolute;inset:10px;background:rgba(25,20,16,.97);border:2px solid #d4af37;padding:12px;overflow:auto;text-align:left;z-index:5}
+#win .x{position:absolute;top:6px;right:6px;background:#c0392b}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.it{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#15120f;border:1px solid #5c4a3b;padding:5px 8px;margin:3px 0}
+h3,h4{color:#d4af37;margin:6px 0}
+.bar{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;width:min(700px,100%);margin:6px auto;background:#1f1b18;border:2px solid #5c4a3b;padding:7px 10px;text-align:left}
+#toast{position:absolute;left:8px;bottom:8px;z-index:6;pointer-events:none;text-align:left}
+#toast div{background:rgba(0,0,0,.78);border-left:3px solid #d4af37;padding:3px 8px;margin-top:3px;font-size:12px}
+.orbs{display:flex;gap:8px}.orb{width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),var(--c) 45%,#000 135%);border:3px solid #3a2a1a;box-shadow:0 0 0 2px #d4af37,inset 0 -6px 10px rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.orb b{font-size:15px;text-shadow:1px 1px #000}.orb small{font-size:9px}.mid{flex:1;min-width:150px}.nm{color:#d4af37;font-weight:bold;margin-bottom:4px}.nm span{color:#aaa;font-weight:normal;font-size:11px}.xb{position:relative;height:14px;background:#0c0a08;border:2px solid #5c4a3b;border-radius:3px}.xb i{display:block;height:100%;background:linear-gradient(#f7dc6f,#b7950b)}.xb em{position:absolute;inset:0;font:10px Verdana;text-align:center;font-style:normal;line-height:12px}.st{font-size:11px;margin-top:4px;color:#ccc}.menu button{width:52px;height:50px;font-size:18px;display:inline-flex;flex-direction:column;align-items:center;margin-left:4px;border-radius:8px;background:linear-gradient(#a38865,#5c4a3b)}.menu small{font-size:8px}.pv{color:#e74c3c}.pa{color:#3498db}.pm{color:#2ecc71}.g{color:#d4af37}
+.dofus-cb{width:min(700px,100%);margin:6px auto;background:linear-gradient(180deg,#2d241c,#191410);border:3px solid #7d623b;box-shadow:inset 0 0 0 1px #2a1f14,0 5px 12px rgba(0,0,0,.65);border-radius:6px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dofus-gauges{display:flex;align-items:center;gap:10px}
+.d-ring{width:46px;height:46px;border-radius:50%;border:2px solid #d4af37;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.35),var(--dc) 55%,#090706 135%);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;box-shadow:inset 0 -4px 7px rgba(0,0,0,.6)}
+.d-ring b{font-size:13px;text-shadow:1px 1px #000}
+.d-ring small{font-size:8px;letter-spacing:.5px;color:#f5e6c4}
+.d-hp{flex:1;min-width:115px;max-width:170px}
+.d-hp-top{display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;color:#f5d7c4}
+.d-hp-bar{height:12px;background:#0e0b09;border:1px solid #7d623b;border-radius:3px;overflow:hidden}
+.d-hp-bar i{display:block;height:100%;background:linear-gradient(90deg,#922b21,#e74c3c)}
+.d-spells{display:flex;align-items:center;gap:5px;flex-wrap:wrap;flex:1;justify-content:center}
+.d-slot{position:relative;width:44px;height:44px;border-radius:5px;border:2px solid #6e5634;background:radial-gradient(circle at 35% 25%,#3b3025,#17120e);color:#fff;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.d-slot:hover:not(.locked){border-color:#f7dc6f;transform:translateY(-1px)}
+.d-slot.active{border-color:#f4d03f;box-shadow:0 0 8px rgba(244,208,63,.65),inset 0 0 6px rgba(244,208,63,.35)}
+.d-slot.locked{opacity:.38;cursor:not-allowed;filter:grayscale(.7)}
+.d-slot .ico{font-size:17px;line-height:1}
+.d-slot .cost{font-size:9px;font-weight:bold;color:#7ec8ff;margin-top:1px}
+.d-slot .ulv{position:absolute;top:1px;right:2px;font-size:8px;color:#f4d03f;background:rgba(0,0,0,.75);padding:0 2px;border-radius:2px}
+.d-end{background:linear-gradient(180deg,#d35400,#8e2418);border:2px solid #f4d03f;color:#fff;border-radius:6px;padding:8px 12px;font-size:11px;font-weight:bold;cursor:pointer;line-height:1.15;text-align:center;box-shadow:0 2px 0 #3a100a}
+.d-end:hover{filter:brightness(1.12)}
+.xp{display:inline-block;width:70px;height:7px;background:#000;border:1px solid #8c7355;vertical-align:middle}.xp i{display:block;height:100%;background:#d4af37}
+.zone-chat{width:min(700px,100%);margin:6px auto;background:linear-gradient(180deg,#231d17,#14100d);border:2px solid #6e5634;border-radius:5px;padding:6px 8px;text-align:left;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+.zone-chat-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;font-size:11px;color:#d4af37}
+.zone-chat-log{height:82px;overflow-y:auto;background:#0e0b09;border:1px solid #4a3b2c;padding:4px 6px;font-size:11px;line-height:1.35;border-radius:3px}
+.zone-chat-log div{margin-bottom:2px;word-break:break-word}
+.zone-chat-quick{display:flex;gap:4px;flex-wrap:wrap;margin:5px 0 4px}
+.zone-chat-quick button{padding:2px 6px;font-size:10px;background:#3a3026;border-color:#7d623b}
+.zone-chat-input{display:flex;gap:5px}
+.zone-chat-input input{flex:1;padding:4px 7px;background:#2b241e;color:#fff;border:1px solid #8c7355;font-size:12px}
+.zone-chat-input button{padding:4px 10px;font-size:11px}
+</style></head><body>
+<div id="menu" class="pn" style="max-width:540px">
+<h1>AETHELGARD ONLINE</h1>
+<div id="authPanel" style="background:#1c1713;border:2px solid #7d623b;padding:10px;border-radius:5px;margin-bottom:12px">
+  <div style="display:flex;gap:6px;margin-bottom:8px">
+    <button id="tabLoginBtn" onclick="setAuthMode('login')" style="flex:1;background:#b7950b">🔑 Connexion</button>
+    <button id="tabRegBtn" onclick="setAuthMode('register')" style="flex:1;background:#4a3b2c">✨ Créer un compte</button>
+  </div>
+  <label class="g">Pseudo</label>
+  <input id="accPseudo" type="text" placeholder="Ex: Veyz1973" maxlength="20" style="width:100%;padding:7px;background:#363028;color:#fff;border:1px solid #8c7355;margin:4px 0 8px">
+  <label class="g">Mot de passe</label>
+  <input id="accPass" type="password" placeholder="Mot de passe (min. 4 caractères)" maxlength="40" style="width:100%;padding:7px;background:#363028;color:#fff;border:1px solid #8c7355;margin:4px 0 8px">
+  <div id="accMsg" style="font-size:11px;color:#f7dc6f;min-height:16px;margin-bottom:6px"></div>
+  <button id="accSubmitBtn" class="big" onclick="submitAuth()">SE CONNECTER</button>
+</div>
+
+<div id="accountSessionPanel" class="hidden" style="background:#1b1612;border:2px solid #d4af37;padding:10px;border-radius:5px;margin-bottom:12px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+    <div><b class="g">👤 Compte : <span id="activePseudoLabel"></span></b> <small style="color:#aaa">(sauvegarde locale gratuite)</small></div>
+    <button onclick="logoutAccount()" style="background:#7b241c;font-size:11px">🚪 Déconnexion</button>
+  </div>
+  <div id="charListBox" style="margin-bottom:10px"></div>
+  <hr style="border:none;border-top:1px solid #4a3b2c;margin:10px 0">
+  <h4 style="margin:4px 0 6px">➕ Créer un nouveau personnage</h4>
+  <label class="g">Nom du personnage</label>
+  <input id="charName" type="text" placeholder="Ex: IopNoir" maxlength="18" style="width:100%;padding:7px;background:#363028;color:#fff;border:1px solid #8c7355;margin:4px 0 8px">
+  <label class="g">Serveur</label><select id="srv" onchange="si()"><option>Aethelgard</option><option>Velorisk</option><option>Sylavania</option></select><small id="sinfo"></small><br><br>
+  <label class="g">Classe</label><select id="cls" onchange="cc()"></select><small id="cd"></small>
+  <br><br><label class="g">Teinte d’armure</label><input type="color" id="col" value="#b22222">
+  <div style="text-align:center"><canvas id="pvm" width="120" height="140"></canvas></div>
+  <div id="menuSaveBox"></div>
+  <button class="big" onclick="start()">CRÉER ET JOUER</button>
+</div>
+</div>
+<div id="game" class="hidden">
+<div id="gc"><canvas id="cv" width="920" height="520"></canvas><div id="win" class="hidden"><button class="x" onclick="closeWin()">✕</button><div id="wc"></div></div><div id="toast"></div></div>
+<div id="cb" class="dofus-cb hidden"><div id="cs" class="dofus-gauges"></div><div id="sb" class="d-spells"></div><button class="d-end" onclick="endTurn()">FIN DE<br>TOUR ⌛</button></div>
+<div id="hud" class="bar"></div>
+<div id="zoneChatBox" class="zone-chat">
+  <div class="zone-chat-head">
+    <span>💬 <b>Tchat de Zone</b> · <span id="zcZoneLabel" style="color:#85c1e9">Sanctuaire</span> <small id="zcCountLabel" style="color:#aaa">(1 joueur)</small></span>
+    <div style="display:flex;gap:4px">
+      <button onclick="clearZoneChat()" style="padding:1px 6px;font-size:10px;background:#4a3b2c" title="Effacer le tchat">🧹</button>
+      <button id="zcToggleBtn" onclick="toggleZoneChat()" style="padding:1px 6px;font-size:10px;background:#4a3b2c">▾ Réduire</button>
+    </div>
+  </div>
+  <div id="zcBody">
+    <div id="zcLog" class="zone-chat-log"></div>
+    <div class="zone-chat-quick">
+      <button onclick="sendQuickChat('Salut ! 👋')">👋 Salut !</button>
+      <button onclick="sendQuickChat('Qui pour un donjon ? 🏰')">🏰 Donjon ?</button>
+      <button onclick="sendQuickChat('On groupe pour farm ? ⚔️')">⚔️ Groupe farm</button>
+      <button onclick="sendQuickChat('Bien joué ! 🔥')">🔥 GG !</button>
+      <button onclick="sendQuickChat('Besoin d’aide ici ! 🆘')">🆘 Aide</button>
+    </div>
+    <form class="zone-chat-input" onsubmit="event.preventDefault();sendZoneChatFromInput()">
+      <input id="zcInput" type="text" maxlength="140" placeholder="Écrire aux joueurs de cette zone... (Entrée)" autocomplete="off">
+      <button type="submit">Envoyer</button>
+    </form>
+  </div>
+</div></div>
+<script>
+const $=i=>document.getElementById(i),T=50;let W=920,H=520,mxHover=null,myHover=null;R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),D=(a,b,c,d)=>Math.abs(a-c)+Math.abs(b-d);
+const SRV={
+  Aethelgard:{g:250,d:1,pm:1,xpM:1,gM:1,t:"250 Oryons · Économie équilibrée (prix ×1,0 · drops ×1,0 · XP/Or ×1,0)"},
+  Velorisk:{g:800,d:1.5,pm:0.9,xpM:1.25,gM:1.35,t:"800 Oryons · Marché abondant (prix ×0,9 · drops ×1,5 · XP ×1,25 · Or ×1,35)"},
+  Sylavania:{g:100,d:0.85,pm:1.3,xpM:1.15,gM:1.2,t:"100 Oryons · Économie stricte (prix ×1,3 · drops ×0,85 · XP ×1,15 · Or ×1,2)"}
+};
+const CL={Iop:{hp:115,pm:3,dm:1.15,r:2,c:"#b22222",d:"Guerrier : solide, portée 2"},Cra:{hp:95,pm:4,dm:1,r:5,c:"#3b7a45",d:"Archer : portée 5, +1 PM"},Eniripsa:{hp:100,pm:3,dm:.9,r:3,c:"#9b4058",d:"Soigneur : soins doublés"},Sram:{hp:90,pm:4,dm:1.1,r:2,c:"#4a416f",d:"Assassin : mobile, +1 PM"},Ecaflip:{hp:100,pm:3,dm:1,r:3,c:"#a36b31",d:"Chanceux : polyvalent"}};
+const IT={
+coiffe:{n:"Coiffe du Débutant",t:"head",hp:10,p:20,col:"#b08d57"},cape:{n:"Cape du Débutant",t:"cape",hp:15,p:20,col:"#6c3a8c"},epee:{n:"Arme en Bois",t:"weapon",at:3,p:20,col:"#9b6a35"},
+casque_fer:{n:"Casque de Fer",t:"head",hp:25,p:180,col:"#aeb6bf",s:1},cape_loup:{n:"Cape de Loup",t:"cape",hp:30,at:1,p:220,col:"#7f8c8d",s:1},epee_fer:{n:"Arme de Fer",t:"weapon",at:9,p:300,col:"#c0c4c9",s:1},
+amu_cristal:{n:"Amulette de Cristal",t:"amulet",hp:40,at:4,p:500,col:"#5dade2"},lame_ombre:{n:"Arme d’Ombre",t:"weapon",at:18,p:900,col:"#a569bd"},couronne:{n:"Couronne du Lac",t:"head",hp:60,at:3,p:800,col:"#f4d03f"},
+patte:{n:"Patte de Crabe",t:"res",p:8,s:1},bois:{n:"Bois de Chêne",t:"res",p:10,s:1},peau:{n:"Peau de Loup",t:"res",p:18,s:1},minerai:{n:"Minerai de Fer",t:"res",p:25,s:1},gel:{n:"Gelée de Poutch",t:"res",p:6,s:1},cristal:{n:"Cristal Brut",t:"res",p:60},
+potion:{n:"Potion de Soin",t:"cons",heal:40,p:30,s:1},grande:{n:"Grande Potion",t:"cons",heal:100,p:90,s:1},
+casque_bronze:{n:"Casque de Bronze",t:"head",hp:18,p:90,col:"#cd7f32",s:1},cape_chasseur:{n:"Cape du Chasseur",t:"cape",hp:22,at:1,p:130,col:"#2e7d32",s:1},epee_bronze:{n:"Arme de Bronze",t:"weapon",at:6,p:150,col:"#cd7f32",s:1},
+amu_jade:{n:"Amulette de Jade",t:"amulet",hp:25,at:2,p:350,col:"#58d68d",s:1},casque_mithril:{n:"Heaume de Mithril",t:"head",hp:45,at:2,p:550,col:"#85c1e9",s:1},cape_ombre:{n:"Cape d’Ombre",t:"cape",hp:45,at:3,p:650,col:"#4a235a",s:1},epee_mithril:{n:"Arme de Mithril",t:"weapon",at:14,p:750,col:"#aed6f1",s:1}};
+const LV={casque_bronze:2,cape_chasseur:2,epee_bronze:2,casque_fer:3,epee_fer:4,cape_loup:5,amu_jade:6,amu_cristal:7,casque_mithril:8,cape_ombre:8,epee_mithril:8,couronne:9,lame_ombre:10};for(const k in LV)IT[k].lv=LV[k];
+const MON={
+dummy:{n:"Mannequin",hp:95,d:9,xp:60,g:100,c:"#c9a063",ty:"blob",pm:2,pa:6,role:"tank",dr:[]},
+poutchf:{n:"Poutch Sauvage",hp:155,d:16,xp:42,g:22,c:"#58d68d",ty:"blob",pm:2,pa:6,role:"bruiser",dr:[["gel",.7],["bois",.35]]},
+crabe:{n:"Crabe des Sables",hp:105,d:14,xp:32,g:16,c:"#e67e22",ty:"crab",pm:2,pa:6,role:"tank",dr:[["patte",.85]]},
+loup:{n:"Loup Gris",hp:185,d:21,xp:68,g:38,c:"#95a5a6",ty:"wolf",pm:2,pa:6,role:"skirmisher",dr:[["peau",.75],["cape_loup",.1]]},
+chauve:{n:"Chauve-souris",hp:135,d:19,xp:62,g:32,c:"#8e44ad",ty:"bat",pm:2,pa:6,role:"ranged",dr:[["potion",.4]]},
+golem:{n:"Golem de Roche",hp:320,d:28,xp:115,g:65,c:"#7f8c8d",ty:"golem",pm:2,pa:6,role:"tank",dr:[["minerai",.85],["casque_fer",.14]]},
+ver:{n:"Ver des Mines",hp:250,d:25,xp:95,g:52,c:"#b9770e",ty:"worm",pm:2,pa:6,role:"skirmisher",dr:[["minerai",.55],["grande",.18]]},
+roi:{n:"Roi des Profondeurs",hp:760,d:38,xp:420,g:420,c:"#2e86c1",ty:"king",s:1.55,pm:2,pa:6,boss:1,role:"boss",dr:[["cristal",1],["couronne",.4],["lame_ombre",.25]]}};
+const MON_SP={
+bite:{n:"Crocs Rapides",pa:3,m:1.05,r:2},
+slam:{n:"Frappe Lourde",pa:4,m:1.45,r:2},
+bolt:{n:"Décharge Sombre",pa:3,m:1.15,r:5},
+rend:{n:"Lacération",pa:5,m:1.75,r:2},
+heal:{n:"Régénération Royale",pa:3,r:5,heal:1}
+};
+function monSpec(k){const d=MON[k]||{};return{pm:2,pa:6,role:"bruiser",boss:0,...d}}
+const Z={
+sanct:{n:"Sanctuaire d’Entraînement",bg:"#2d4c22",x:{},m:["dummy"]},
+port:{n:"Port d’Arrivée ⚓",bg:"#27ae60",x:{n:"village"},m:[]},
+village:{n:"Village d’Aelwen 🏘️",bg:"#27ae60",x:{s:"port",w:"plage",e:"foret",n:"entree"},m:[]},
+plage:{n:"Plage Ouest 🏖️",bg:"#f1c40f",x:{e:"village"},m:["crabe","crabe","crabe","crabe"]},
+foret:{n:"Forêt Sauvage 🌲",bg:"#1e8449",x:{w:"village"},m:["poutchf","poutchf","poutchf","loup","loup"]},
+entree:{n:"Entrée de la Grotte ⛰️",bg:"#2e7d32",x:{s:"village",n:"cave1"},m:["loup","chauve"]},
+cave1:{n:"Galeries Souterraines 🕯️",u:1,bg:"#2a2530",x:{s:"entree",e:"cave2"},m:["chauve","chauve","golem"]},
+cave2:{n:"Mine Profonde ⛏️",u:1,bg:"#25282e",x:{w:"cave1",n:"lac"},m:["golem","golem","ver","ver"]},
+lac:{n:"Lac Souterrain 💎",u:1,bg:"#10233a",x:{s:"cave2"},m:["roi"]}};
+const NP={
+eldrin:{n:"Vénérable Eldrin",z:"sanct",x:420,y:210,b:[420,420,210,210],c:"#1a3a5f",h:"#d4af37",l:[]},
+aelwen:{n:"Maire Aelwen",z:"village",x:350,y:250,b:[280,620,190,420],c:"#7d3c98",h:"#f1c40f",l:["Bienvenue à Aelwen !","Le village a besoin de héros.","Le puits soigne gratuitement."]},
+bram:{n:"Bram le Forgeron",z:"village",x:160,y:320,b:[80,300,220,430],c:"#6e2c00",h:"#555",l:["Le fer ne se forge pas seul.","Rien ne vaut une bonne lame."]},
+lina:{n:"Lina la Fermière",z:"village",x:730,y:310,b:[580,850,240,430],c:"#2e8b57",h:"#e6c27a",l:["Les loups mangent mes poules !","Quelle belle journée."]},
+tom:{n:"Tom le Pêcheur",z:"village",x:460,y:390,b:[360,560,330,450],c:"#1f618d",h:"#d5d8dc",l:["Les crabes pincent fort.","Rien n’a mordu aujourd’hui…"]},
+garde:{n:"Garde Roland",z:"village",x:460,y:150,b:[390,530,120,190],c:"#7b7d7d",h:"#c0c4c9",l:["Ne descends pas sans équipement.","La grotte est dangereuse."]}};
+for(const k in NP){const n=NP[k];n.id=k;n.tx=n.x;n.ty=n.y;n.w=R(0,100);n.o=R(0,500)}
+const Q=[
+{id:"q1",npc:"aelwen",n:"Nuisibles du village",t:"kill",k:"poutchf",c:3,xp:80,g:100,d:"Chasse 3 Poutchs Sauvages dans la forêt."},
+{id:"q1b",npc:"aelwen",n:"L’Écho des Sylves",t:"dungeon",k:"dj_foret",c:1,xp:180,g:220,it:"cape_chasseur",req:"q1",d:"Termine le Donjon des Sylves Maudites (3 salles + Boss)."},
+{id:"q1c",npc:"garde",n:"Sentinelle d’Aelwen",t:"kill",k:"loup",c:4,xp:240,g:280,it:"casque_fer",req:"q1b",d:"Élimine 4 Loups Gris pour sécuriser les abords du village."},
+{id:"q2",npc:"tom",n:"Pince-moi si tu peux",t:"kill",k:"crabe",c:4,xp:90,g:120,d:"Élimine 4 crabes sur la plage."},
+{id:"q2b",npc:"tom",n:"Carapaces & Marées",t:"bring",k:"patte",c:4,xp:150,g:180,it:"casque_bronze",req:"q2",d:"Rapporte 4 Pattes de Crabe à Tom."},
+{id:"q4",npc:"lina",n:"Manteau chaud",t:"bring",k:"peau",c:2,xp:120,g:150,d:"Rapporte 2 Peaux de Loup."},
+{id:"q4b",npc:"lina",n:"Fermière en péril",t:"kill",k:"chauve",c:4,xp:210,g:240,it:"cape_loup",req:"q4",d:"Élimine 4 Chauves-souris menaçant la ferme."},
+{id:"q3",npc:"bram",n:"Fer et feu",t:"bring",k:"minerai",c:3,xp:200,g:250,it:"epee_fer",d:"Rapporte 3 Minerais de Fer (grotte)."},
+{id:"dj_mines_q",npc:"bram",n:"Les Forges Souterraines",t:"dungeon",k:"dj_mines",c:1,xp:420,g:480,it:"epee_mithril",req:"q3",d:"Termine le Donjon des Forges Souterraines (3 salles + Boss)."},
+{id:"dj_abysses_q",npc:"aelwen",n:"L’Appel du Gouffre",t:"dungeon",k:"dj_abysses",c:1,xp:750,g:900,it:"couronne",req:"dj_mines_q",d:"Termine le Donjon du Gouffre Abyssal (3 salles + Boss)."},
+{id:"q5",npc:"aelwen",n:"Le Roi des Profondeurs",t:"kill",k:"roi",c:1,xp:500,g:600,it:"amu_cristal",req:"dj_abysses_q",d:"Vaincs le Roi au Lac Souterrain."}];
+const AC=[
+{n:"Première Victoire",d:"Tuer 1 monstre",f:()=>S.kills>=1,g:50,x:30},{n:"Chasseur",d:"Tuer 25 monstres",f:()=>S.kills>=25,g:300,x:200},
+{n:"Niveau 5",d:"Atteindre le niveau 5",f:()=>P.lv>=5,g:200,x:0},{n:"Explorateur",d:"Visiter les 8 zones de l’île",f:()=>Object.keys(S.z).length>=8,g:250,x:150},
+{n:"Spéléologue",d:"Atteindre la Mine Profonde",f:()=>S.z.cave2,g:150,x:100},{n:"Régicide",d:"Vaincre le Roi des Profondeurs",f:()=>S.k.roi>=1,g:800,x:500},
+{n:"Aventurier",d:"Terminer 3 quêtes",f:()=>S.q>=3,g:300,x:200},{n:"Fortuné",d:"Posséder 1000 Oryons",f:()=>P.gold>=1000,g:200,x:0},
+{n:"Marchand",d:"5 transactions en hôtel de ventes",f:()=>S.tr>=5,g:150,x:100}];
+const ST=[{k:"eq",x:80,y:70,c:"#c0392b",t:"Équipement"},{k:"rs",x:200,y:70,c:"#27ae60",t:"Ressources"},{k:"cs",x:540,y:70,c:"#2980b9",t:"Consommables"}];
+const HV={eq:{n:"Hôtel des Équipements",f:t=>["head","cape","weapon","amulet"].includes(t)},rs:{n:"Hôtel des Ressources",f:t=>t=="res"},cs:{n:"Hôtel des Consommables",f:t=>t=="cons"}};
+const SL={head:"Tête",cape:"Cape",weapon:"Arme",amulet:"Amulette"};
+const SP=[{k:"hit",n:"Coup",i:"⚔️",pa:3,lv:1,m:1,r:0},{k:"pow",n:"Frappe",i:"💥",pa:4,lv:3,m:1.8,r:0},{k:"zap",n:"Trait Arcanique",i:"⚡",pa:3,lv:6,m:1.4,r:3},{k:"ult",n:"Fléau",i:"☄️",pa:6,lv:10,m:3.4,r:1}];
+let P,E,cv,cx,cur="sanct",inC=0,turn="p",tut=0,gameOn=0,dmgT=[],tick=0,S={kills:0,k:{},q:0,z:{},tr:0},qs={},qp={},A={},B=[],hk="eq",SV=SRV.Aethelgard;
+const RESPAWN_MS=45000;
+// ---------- utilitaires
+function rc(c,x,y,w,h,f){c.fillStyle=f;c.fillRect(x,y,w,h)}
+function sh(col,a){const n=parseInt(col.slice(1),16),f=v=>Math.max(0,Math.min(255,v));return"#"+((1<<24)+(f((n>>16)+a)<<16)+(f((n>>8&255)+a)<<8)+f((n&255)+a)).toString(16).slice(1)}
+function toast(m){const d=document.createElement("div");d.textContent=m;$("toast").appendChild(d);setTimeout(()=>d.remove(),3800)}
+function maxHp(){let h=CL[P.cls].hp+(P.lv-1)*10;for(const k in P.eq)if(P.eq[k])h+=IT[P.eq[k]].hp||0;return Math.round(h*pg())}
+function atk(){let a=0;for(const k in P.eq)if(P.eq[k])a+=IT[P.eq[k]].at||0;return a}
+function add(i,n=1){P.inv[i]=(P.inv[i]||0)+n}
+function rem(i){if(--P.inv[i]<=0)delete P.inv[i]}
+const MK={},mk=i=>MK[i]||1;setInterval(()=>{for(const i in IT)MK[i]=Math.max(.8,Math.min(1.25,mk(i)+(Math.random()-.5)*.14))},15000);
+function bp(i){return Math.ceil(IT[i].p*1.25*SV.pm*mk(i))}function sp(i){return Math.floor(IT[i].p*.6*SV.pm*mk(i))}
+function dr(){const k=CL[P.cls].dm*pg(),b=P.lv*2+atk();return Math.round((18+b)*k)+"–"+Math.round((28+b)*k)+" · crit "+(5+crit())+"%"}
+function st(i){const t=IT[i];return(t.hp?" PV+"+t.hp:"")+(t.at?" Atq+"+t.at:"")+(t.heal?" Soin "+t.heal:"")+(t.cr?" Crit+"+t.cr+"%":"")+(t.ls?" Vol "+t.ls+"%":"")}
+function gain(xp,g){const sXp=Math.max(1,Math.round(xp*(SV.xpM||1)));const sG=Math.max(0,Math.round(g*(SV.gM||1)));P.xp+=sXp;P.gold+=sG;if(P.lv>=100){P.px=(P.px||0)+P.xp;P.xp=0;while(P.px>=PX()){P.px-=PX();P.par=(P.par||0)+1;toast("✨ Paragon "+P.par)}}while(P.lv<100&&P.xp>=xpn(P.lv)){P.xp-=xpn(P.lv);P.lv++;P.hp=maxHp();toast("⭐ Niveau "+P.lv+" !"+SP.filter(s=>s.lv==P.lv).map(s=>" ✨ Sort : "+s.n).join("")+(Object.values(IT).some(t=>t.s&&t.lv==P.lv)?" 🏪 Nouveaux objets en HV !":""))}}
+
+// ---------- CHALLENGES DE COMBAT (STYLE DOFUS) + SUCCÈS DONJONS & MOBS PAR ZONE
+const CHALL_POOL = [
+  { id: "nomade", n: "Nomade", d: "Termine le combat en utilisant tous tes PM à chaque tour (si PM > 0).", xpPct: 35, gPct: 20, fail: 0, usedPmThisTurn: 0 },
+  { id: "econome", n: "Économe", d: "Termine le combat sans jamais passer sous 2 PA à la fin de ton tour.", xpPct: 30, gPct: 15, fail: 0 },
+  { id: "intouchable", n: "Intouchable", d: "Termine le combat sans perdre de PV (hors soins).", xpPct: 45, gPct: 25, fail: 0 },
+  { id: "destructeur", n: "Destructeur", d: "Inflige au moins un coup critique durant le combat.", xpPct: 25, gPct: 15, fail: 0, didCrit: 0 },
+  { id: "finish_spell", n: "En Beauté", d: "Achève le dernier ennemi avec un sort coûtant au moins 4 PA.", xpPct: 35, gPct: 20, fail: 0, lastPaCost: 0 },
+  { id: "sans_potion", n: "Puriste", d: "Gagne le combat sans utiliser de potion.", xpPct: 30, gPct: 15, fail: 0, usedPot: 0 }
+];
+let ACTIVE_CHALL = null; // { ...chall, hpStart, ok }
+
+function rollCombatChallenge(){
+  const pick = CHALL_POOL[R(0, CHALL_POOL.length - 1)];
+  ACTIVE_CHALL = {
+    ...pick,
+    hpStart: P.hp,
+    ok: true,
+    didCrit: 0,
+    lastPaCost: 0,
+    usedPot: 0,
+    spentPmInTurn: 0
+  };
+  toast("🎯 Challenge : " + ACTIVE_CHALL.n + " (+" + ACTIVE_CHALL.xpPct + "% XP)");
+}
+
+function failChallenge(reason){
+  if(!ACTIVE_CHALL || !ACTIVE_CHALL.ok) return;
+  ACTIVE_CHALL.ok = false;
+  toast("❌ Challenge échoué (" + ACTIVE_CHALL.n + ") : " + reason);
+}
+
+function evaluateChallengeOnWin(lastSpellPa){
+  if(!ACTIVE_CHALL) return { ok: false, xpMult: 1, gMult: 1, label: "" };
+  if(ACTIVE_CHALL.id === "finish_spell" && (lastSpellPa || 0) < 4){
+    failChallenge("dernier coup < 4 PA");
+  }
+  if(ACTIVE_CHALL.id === "intouchable" && P.hp < ACTIVE_CHALL.hpStart){
+    failChallenge("PV perdus");
+  }
+  if(ACTIVE_CHALL.ok){
+    return {
+      ok: true,
+      xpMult: 1 + ACTIVE_CHALL.xpPct / 100,
+      gMult: 1 + ACTIVE_CHALL.gPct / 100,
+      label: "🎯 Challenge « " + ACTIVE_CHALL.n + " » réussi ! +" + ACTIVE_CHALL.xpPct + "% XP"
+    };
+  }
+  return { ok: false, xpMult: 1, gMult: 1, label: "" };
+}
+
+// Succès Donjons (style Dofus : Vaincre le Boss + Défi / Sans mourir)
+const DJ_ACH = [
+  { id: "dja_foret_boss", dj: "dj_foret", n: "Sylves Maudites", d: "Vaincre le Gardien Sylvestre dans le Donjon des Sylves Maudites", f: () => (DJ_CLEARED.dj_foret || 0) >= 1, g: 260, x: 350 },
+  { id: "dja_foret_chall", dj: "dj_foret", n: "Sylves : Maître des Sylves", d: "Terminer le Donjon des Sylves Maudites au moins 2 fois", f: () => (DJ_CLEARED.dj_foret || 0) >= 2, g: 450, x: 600 },
+  { id: "dja_mines_boss", dj: "dj_mines", n: "Forges Souterraines", d: "Vaincre le Colosse des Forges dans le Donjon des Forges Souterraines", f: () => (DJ_CLEARED.dj_mines || 0) >= 1, g: 520, x: 750 },
+  { id: "dja_mines_chall", dj: "dj_mines", n: "Forges : Cœur d’Acier", d: "Terminer le Donjon des Forges Souterraines au moins 2 fois", f: () => (DJ_CLEARED.dj_mines || 0) >= 2, g: 850, x: 1200 },
+  { id: "dja_abysses_boss", dj: "dj_abysses", n: "Gouffre Abyssal", d: "Vaincre le Roi des Profondeurs dans le Donjon du Gouffre Abyssal", f: () => (DJ_CLEARED.dj_abysses || 0) >= 1, g: 1000, x: 1500 },
+  { id: "dja_abysses_chall", dj: "dj_abysses", n: "Gouffre : Seigneur des Abysses", d: "Terminer le Donjon du Gouffre Abyssal au moins 2 fois", f: () => (DJ_CLEARED.dj_abysses || 0) >= 2, g: 1600, x: 2500 }
+];
+const DJA_DONE = {};
+
+// Succès Mobs par zone (pour toutes les zones fixes et zones du monde)
+const ZONE_MOB_ACH = [];
+let zoneMobAchInitialized = false;
+function ensureZoneMobAchievements(){
+  if(zoneMobAchInitialized) return;
+  zoneMobAchInitialized = true;
+  const fixedZones = ["sanct", "plage", "foret", "entree", "cave1", "cave2", "lac"];
+  const allTargetZones = [...fixedZones, ...ZS];
+  const seen = new Set();
+  allTargetZones.forEach(zId => {
+    if(seen.has(zId) || !Z[zId]) return;
+    seen.add(zId);
+    const zObj = Z[zId];
+    const mobsInZone = [...new Set((zObj.m || []).filter(k => k !== "dummy"))];
+    if(!mobsInZone.length) return;
+    const reqCount = zObj.gen ? 10 : 5;
+    const zl = zObj.zl || 1;
+    ZONE_MOB_ACH.push({
+      id: "zma_" + zId,
+      zId,
+      zName: zObj.n,
+      mobs: mobsInZone,
+      reqCount,
+      n: "Mobs · " + zObj.n,
+      d: "Vaincre " + reqCount + " monstres de la zone (" + mobsInZone.map(k => (MON[k] ? MON[k].n : k)).join(", ") + ")",
+      f: () => mobsInZone.reduce((sum, mk) => sum + (S.k[mk] || 0), 0) >= reqCount,
+      g: Math.max(40, zl * 12),
+      x: Math.max(50, Math.round(xpn(Math.min(100, zl)) * 0.04))
+    });
+  });
+}
+const ZMA_DONE = {};
+
+function checkExtendedAchievements(){
+  ensureZoneMobAchievements();
+  DJ_ACH.forEach(a => {
+    if(!DJA_DONE[a.id] && a.f()){
+      DJA_DONE[a.id] = 1;
+      gain(a.x, a.g);
+      toast("🏰 Succès Donjon : " + a.n + " (+" + a.g + " 🔮)");
+    }
+  });
+  ZONE_MOB_ACH.forEach(a => {
+    if(!ZMA_DONE[a.id] && a.f()){
+      ZMA_DONE[a.id] = 1;
+      gain(a.x, a.g);
+      toast("⚔️ Succès Zone : " + a.n + " (+" + a.g + " 🔮)");
+    }
+  });
+}
+
+function checkAch(){checkExtendedAchievements();AC.forEach((a,i)=>{if(!A[i]&&a.f()){A[i]=1;gain(a.x,a.g);toast("🏆 Succès : "+a.n+" (+"+a.g+" 🔮)")}})}
+function prog(q){if(q.t=="kill"||q.t=="dungeon")return qp[q.id]||0;return P.inv[q.k]||0}
+// ---------- MONDE ÉTENDU (Albion / WoW / Diablo)
+const xpn=l=>Math.round(60*Math.pow(l,2.1)),PX=()=>Math.round(xpn(100)*.5*(1+(P.par||0)*.05)),pg=()=>1+.02*(P.par||0),maxPa=()=>6+Math.floor(P.lv/20),crit=()=>eqs('cr'),ls=()=>eqs('ls');
+function eqs(a){let n=0;for(const k in P.eq)if(P.eq[k])n+=IT[P.eq[k]][a]||0;return n}
+SP.push({k:'tmp',n:'Tempête',i:'🌪️',pa:5,lv:15,m:2.4,r:2},{k:'raf',n:'Rafale',i:'🗡️',pa:2,lv:25,m:.9,r:1},{k:'exe',n:'Exécution',i:'☠️',pa:7,lv:40,m:4.4,r:1},{k:'met',n:'Météore',i:'🌠',pa:8,lv:60,m:6,r:4},{k:'apo',n:'Apocalypse',i:'🔥',pa:10,lv:90,m:9,r:3});
+const TN=['Prairies','Forêts Noires','Marais','Montagnes','Toundra','Désert Ardent','Volcans','Abysses'],ZN=['Clairière','Gorge','Ruines','Repaire','Col','Bastion'],BG=['#3d7a3a','#1d5230','#3f5a3a','#6b6a60','#cfe3ea','#c9a24d','#6e2c1a','#1a2a4a'],
+MB=[['Lapin Fou','Sanglier','Gobelin','Poutch'],['Araignée','Ours Noir','Esprit Sylvestre','Loup Noir'],['Crapaud','Sangsue','Feu Follet','Troll des Marais'],['Aigle','Yéti','Golem de Granit','Nain Renégat'],['Loup des Glaces','Mammouth','Spectre Gelé','Ours Polaire'],['Scorpion','Scarabée','Momie','Sphinx'],['Salamandre','Démon Mineur','Golem de Lave','Dragonnet'],['Kraken','Spectre Abyssal','Gardien Déchu','Horreur Rampante']],
+TY=['blob','wolf','golem','worm','crab','bat'],ZS=[],NM={head:['Heaume','Casque','Capuche','Couronne'],cape:['Cape','Manteau','Écharpe'],weapon:['Lame','Hache','Masse','Bâton','Arc'],amulet:['Amulette','Talisman','Pendentif']},SUF=['du Loup','de l’Ombre','du Dragon','de Feu','du Givre','des Abysses','du Roi','de la Tempête'];
+let GI=0;
+function genItem(tier,zl,lk){const r=Math.random()/(1+(lk||0)*.6),ri=r<.015?3:r<.08?2:r<.3?1:0,m=[1,1.25,1.55,2][ri],t=['head','cape','weapon','amulet'][R(0,3)],id='g'+(++GI),it={t,rar:ri,lv:Math.max(1,zl-R(0,3)),col:['#aaa','#5dade2','#f4d03f','#e67e22'][ri],hp:0,at:0};
+if(t=='weapon')it.at=Math.round((3+zl*2.2)*m);else it.hp=Math.round((8+zl*3)*m*(t=='amulet'?.8:1));
+for(let i=0;i<[0,1,3,5][ri];i++){const a=['hp','at','cr','ls'][R(0,3)];it[a]=(it[a]||0)+(a=='hp'?R(zl,zl*3):a=='at'?R(2,3+zl):a=='cr'?R(1,4):R(1,3))}
+it.n=['⚪','🔵','🟡','🟠'][ri]+' '+NM[t][R(0,NM[t].length-1)]+' '+SUF[R(0,7)]+' T'+tier;it.p=Math.round(30+zl*zl*.9*m);IT[id]=it;add(id);if(ri==3)S.leg=(S.leg||0)+1;return it}
+function mkZone(id,o){const t=o.t,zl=o.zl,c=o.cnt||4,ks=[],K=['Bois','Minerai','Fibre','Pierre'];
+const ROLES=['tank','skirmisher','ranged','bruiser'];for(let j=0;j<=c;j++){const ch=j==c,k=id+'_'+j,m=o.mult||1,rl=ch?'boss':ROLES[j%4];MON[k]={n:(ch?'Champion ':'')+MB[t-1][j%4],hp:Math.round((95+zl*zl*.34+zl*11.5)*(ch?3.6:1.25)*m),d:Math.round((11+zl*1.45)*(ch?1.65:1.22)*m),xp:Math.round(xpn(zl)/(32+6*zl)*(ch?4.5:1.2)),g:Math.round((7+zl*1.8)*(ch?3.2:1.15)),c:sh(BG[t-1],ch?-75:-22+j*9),ty:TY[(t+j)%6],s:ch?1.42:1,pm:2,pa:6,boss:ch?1:0,role:rl,dr:[['r_'+t+'_'+K[j%4],.5],['p_'+t,.14]]};ks.push(k)}
+Z[id]={n:o.n,bg:BG[t-1],x:{},m:ks,gen:1,tier:t,zl,sd:o.sd||0,risk:o.risk,u:t==8};
+if(!o.rift){const q=xpn(zl);Q.push({id:id+'a',npc:'b_'+id,n:'Chasse : '+MON[ks[0]].n,t:'kill',k:ks[0],c:12,xp:Math.round(q*.06),g:zl*20,d:'Vaincre 12 '+MON[ks[0]].n+'.'},{id:id+'b',npc:'b_'+id,n:'Récolte : Bois T'+t,t:'bring',k:'r_'+t+'_Bois',c:10,xp:Math.round(q*.05),g:zl*15,d:'Rapporter 10 Bois T'+t+'.'},{id:id+'c',npc:'b_'+id,n:'Champion : '+o.n,t:'kill',k:ks[c],c:1,xp:Math.round(q*.15),g:zl*60,req:id+'a',d:'Terrasser le champion de la zone.'})}}
+for(let t=1;t<=8;t++){for(const K of ['Bois','Minerai','Fibre','Pierre'])IT['r_'+t+'_'+K]={n:K+' T'+t,t:'res',p:6*t*t+8,s:1,lv:(t-1)*12+1};IT['p_'+t]={n:'Potion T'+t,t:'cons',heal:25*t*t+15,p:12*t*t+20,s:1,lv:(t-1)*12+1};
+for(let i=0;i<6;i++){const id='w'+t+'_'+i;mkZone(id,{t,zl:(t-1)*12+2+i*2,n:TN[t-1]+' — '+ZN[i],sd:t*7+i,risk:t>=4&&i>=3});ZS.push(id)}}
+for(let L=10;L<=100;L+=10)AC.push({n:'Niveau '+L,d:'Atteindre le niveau '+L,f:()=>P.lv>=L,g:L*L*5,x:0});
+[100,1000,5000,15000,40000].forEach(n=>AC.push({n:n+' victoires',d:'Vaincre '+n+' monstres',f:()=>S.kills>=n,g:n*10,x:0}));
+ZS.forEach(z=>{const d=Z[z],k=d.m[0],c=d.m[d.m.length-1],q=xpn(d.zl);AC.push({n:'Explorateur : '+d.n,d:'Visiter la zone',f:()=>S.z[z],g:d.zl*15,x:Math.round(q*.03)},{n:'Tueur de '+MON[k].n,d:'Vaincre 150 '+MON[k].n,f:()=>S.k[k]>=150,g:d.zl*80,x:Math.round(q*.1)},{n:'Briseur : '+d.n,d:'Vaincre le champion',f:()=>S.k[c]>=1,g:d.zl*40,x:Math.round(q*.05)})});
+AC.push({n:'Récolteur',d:'Récolter 200 ressources',f:()=>P.gat>=200,g:500,x:0},{n:'Forgeron',d:'Forger 25 objets',f:()=>S.cr>=25,g:2000,x:0},{n:'Légende vivante',d:'Trouver un objet légendaire',f:()=>S.leg>=1,g:3000,x:0},{n:'Maître des Failles',d:'Atteindre la faille 10',f:()=>P.gr>=10,g:20000,x:0},{n:'Paragon 10',d:'Atteindre le niveau de paragon 10',f:()=>P.par>=10,g:50000,x:0});
+// ---------- MONDE CONTINU (GRILLE 24x20 = 480 MINI-MAPS) & CARTE STYLE DOFUS
+const GW=24, GH=20, GX0=12, GY0=10;
+const GMAP = Array.from({length:GH}, ()=>Array(GW).fill(null));
+const VZ = {}; // zones visitées sur la carte
+
+function setGridPos(id, gx, gy){
+  if(gx<0||gx>=GW||gy<0||gy>=GH)return;
+  if(!Z[id])return;
+  Z[id].gx=gx; Z[id].gy=gy;
+  GMAP[gy][gx]=id;
+}
+
+
+// ---------- DONJONS STYLE DOFUS (SALLES ENCHAÎNÉES + BOSS DE FIN)
+const DUNGEONS = {
+  dj_foret: {
+    id: "dj_foret",
+    n: "Donjon des Sylves Maudites",
+    entryZone: "foret",
+    entryX: 780,
+    entryY: 220,
+    recLv: 2,
+    reqQ: "q1",
+    rooms: [
+      { n: "Salle 1/3 — Lisière Épineuse", bg: "#1b4d2e", mobs: ["poutchf", "poutchf", "loup"] },
+      { n: "Salle 2/3 — Clairière des Crocs", bg: "#163f26", mobs: ["loup", "loup", "chauve"] },
+      { n: "Salle 3/3 — Cœur de l’Ancien Loup", bg: "#112b1c", mobs: ["poutchf", "loup", "chauve"], boss: "sylve_roi" }
+    ]
+  },
+  dj_mines: {
+    id: "dj_mines",
+    n: "Donjon des Forges Souterraines",
+    entryZone: "cave1",
+    entryX: 620,
+    entryY: 240,
+    recLv: 6,
+    reqQ: "q3",
+    rooms: [
+      { n: "Salle 1/3 — Puits des Chauves", bg: "#26212c", mobs: ["chauve", "chauve", "golem"] },
+      { n: "Salle 2/3 — Fonderie Abandonnée", bg: "#2d221e", mobs: ["golem", "ver", "golem"] },
+      { n: "Salle 3/3 — Sanctuaire du Golem Forgeur", bg: "#381c18", mobs: ["chauve", "golem", "ver"], boss: "forge_golem" }
+    ]
+  },
+  dj_abysses: {
+    id: "dj_abysses",
+    n: "Donjon du Gouffre Abyssal",
+    entryZone: "cave2",
+    entryX: 600,
+    entryY: 180,
+    recLv: 12,
+    reqQ: "dj_mines_q",
+    rooms: [
+      { n: "Salle 1/3 — Tunnel des Vers", bg: "#1a202c", mobs: ["ver", "ver", "golem"] },
+      { n: "Salle 2/3 — Rive des Ombres", bg: "#132238", mobs: ["golem", "ver", "chauve"] },
+      { n: "Salle 3/3 — Trône des Profondeurs", bg: "#0c1829", mobs: ["golem", "ver", "chauve"], boss: "roi" }
+    ]
+  }
+};
+
+
+IT.ecorce_sylve = { n: "Écorce Sylvestre Ancienne", t: "res", p: 420, s: 1, rare: 1 };
+IT.coeur_forge = { n: "Cœur de Forge Ardent", t: "res", p: 880, s: 1, rare: 1 };
+IT.perle_abyssale = { n: "Perle Abyssale du Roi", t: "res", p: 1650, s: 1, rare: 1 };
+
+function rollDungeonBossDrop(bossKey, dj){
+  // Tirage exclusif : soit 1 ressource rare coûteuse, soit 1 équipement, soit rien
+  const roll = Math.random();
+  const rareMap = {
+    sylve_roi: "ecorce_sylve",
+    forge_golem: "coeur_forge",
+    roi: "perle_abyssale"
+  };
+  const eqMap = {
+    sylve_roi: ["cape_chasseur", "epee_bronze", "casque_bronze"],
+    forge_golem: ["amu_jade", "casque_fer", "epee_mithril"],
+    roi: ["lame_ombre", "couronne", "amu_cristal"]
+  };
+  if(roll < 0.34){
+    const resId = rareMap[bossKey] || "perle_abyssale";
+    add(resId, 1);
+    toast("💎 Drop rare de Boss : " + IT[resId].n + " (valeur ~" + IT[resId].p + " 🔮) !");
+  } else if(roll < 0.68){
+    const pool = eqMap[bossKey] || (dj && dj.rewardIt ? [dj.rewardIt] : ["epee_fer"]);
+    const eqId = pool[R(0, pool.length - 1)];
+    add(eqId, 1);
+    toast("🛡️ Équipement de Boss : " + IT[eqId].n + " !");
+  } else {
+    toast("💨 Le Boss n’a rien laissé tomber cette fois…");
+  }
+}
+
+MON.sylve_roi = {
+  n: "Gardien Sylvestre (Boss)",
+  hp: 340,
+  d: 26,
+  xp: 220,
+  g: 240,
+  c: "#27ae60",
+  ty: "wolf",
+  s: 1.45,
+  pm: 2,
+  pa: 6,
+  boss: 1,
+  role: "boss",
+  dr: []
+};
+
+MON.forge_golem = {
+  n: "Colosse des Forges (Boss)",
+  hp: 540,
+  d: 34,
+  xp: 360,
+  g: 360,
+  c: "#d35400",
+  ty: "golem",
+  s: 1.5,
+  pm: 2,
+  pa: 6,
+  boss: 1,
+  role: "boss",
+  dr: []
+};
+
+let DJ_RUN = null; // { djId, roomIdx, cleared: {} }
+const DJ_CLEARED = {}; // djId -> count of full completions
+
+function getDungeonInZone(zoneId){
+  return Object.values(DUNGEONS).find(dj => dj.entryZone === zoneId) || null;
+}
+
+function getDungeonAtZone(z){
+  return Object.values(DUNGEONS).find(d => d.entryZone === z) || null;
+}
+
+function isDungeonRoomZone(z){
+  return typeof z === "string" && z.startsWith("djroom_");
+}
+
+function makeDungeonRoomZoneId(djId, roomIdx){
+  return "djroom_" + djId + "_" + roomIdx;
+}
+
+function enterDungeon(djId){
+  if(inC) return toast("Impossible en plein combat !");
+  const dj = DUNGEONS[djId];
+  if(!dj) return;
+  if(dj.reqQ && qs[dj.reqQ] != 2){
+    const reqQuest = Q.find(x => x.id === dj.reqQ);
+    return toast("🔒 Prérequis : termine d’abord la quête « " + (reqQuest ? reqQuest.n : dj.reqQ) + " » !");
+  }
+  DJ_RUN = { djId, roomIdx: 0, cleared: {} };
+  toast("🏰 Entrée dans " + dj.n + " — Salle 1/" + dj.rooms.length + " !");
+  enterDungeonRoom(0);
+}
+
+function enterDungeonRoom(roomIdx){
+  if(!DJ_RUN) return;
+  const dj = DUNGEONS[DJ_RUN.djId];
+  if(!dj) return;
+  const clamped = Math.max(0, Math.min(dj.rooms.length - 1, roomIdx));
+  DJ_RUN.roomIdx = clamped;
+  const rm = dj.rooms[clamped];
+  const rzId = makeDungeonRoomZoneId(dj.id, clamped);
+  const mobList = [...rm.mobs, ...(rm.boss ? [rm.boss] : [])];
+  Z[rzId] = {
+    n: dj.n + " · " + rm.n,
+    bg: rm.bg,
+    x: {},
+    m: mobList,
+    djId: dj.id,
+    roomIdx: clamped,
+    totalRooms: dj.rooms.length,
+    isBossRoom: !!rm.boss,
+    bossKey: rm.boss || null,
+    u: clamped >= 1
+  };
+  delete Z[rzId].mo;
+  enter(rzId, 110, 260);
+}
+
+function leaveDungeon(toVillage=false){
+  const prevDj = DJ_RUN ? DUNGEONS[DJ_RUN.djId] : null;
+  DJ_RUN = null;
+  if(toVillage || !prevDj){
+    enter("village", 460, 260);
+  } else {
+    enter(prevDj.entryZone, prevDj.entryX, prevDj.entryY);
+  }
+}
+
+function areAllDungeonMobsDefeated(rzId){
+  const list = (Z[rzId] && Z[rzId].mo) || [];
+  return list.length > 0 && list.every(m => !m.alive);
+}
+
+function canAdvanceDungeonRoom(){
+  if(!DJ_RUN || !isDungeonRoomZone(cur)) return false;
+  return areAllDungeonMobsDefeated(cur);
+}
+
+function advanceDungeonRoom(){
+  if(!DJ_RUN || !isDungeonRoomZone(cur)) return;
+  if(!canAdvanceDungeonRoom()) return toast("⚔️ Élimine tous les monstres de la salle d’abord !");
+  const dj = DUNGEONS[DJ_RUN.djId];
+  DJ_RUN.cleared[DJ_RUN.roomIdx] = 1;
+  if(DJ_RUN.roomIdx + 1 < dj.rooms.length){
+    enterDungeonRoom(DJ_RUN.roomIdx + 1);
+  } else {
+    // Boss final vaincu -> validation du donjon et des quêtes associées
+    DJ_CLEARED[dj.id] = (DJ_CLEARED[dj.id] || 0) + 1;
+    Q.forEach(q => {
+      if(qs[q.id] == 1 && q.t == "dungeon" && q.k == dj.id){
+        qp[q.id] = (qp[q.id] || 0) + 1;
+        toast("📜 Objectif de quête accompli : " + dj.n + " !");
+      }
+    });
+
+    toast("🎉 " + dj.n + " terminé !");
+    checkAch();
+    leaveDungeon(false);
+  }
+}
+
+function djW(){
+  if(inC) return toast("Impossible en plein combat !");
+  let h = `<h3>🏰 Donjons d’Aethelgard <small style="color:#aaa">(Style Dofus · 3 salles + Boss)</small></h3>`;
+  h += `<p><small>Chaque donjon comprend 3 salles successives et un boss final. Certaines quêtes te demandent de terminer un donjon ou de suivre une chaîne de quêtes.</small></p>`;
+  Object.values(DUNGEONS).forEach(dj => {
+    const reqOk = !dj.reqQ || qs[dj.reqQ] == 2;
+    const reqQObj = dj.reqQ ? Q.find(x => x.id === dj.reqQ) : null;
+    const cnt = DJ_CLEARED[dj.id] || 0;
+    const badge = cnt > 0 ? `<span style="color:#2ecc71">✅ Terminé ×${cnt}</span>` : (reqOk ? `<span class="g">🔓 Accessible</span>` : `<span style="color:#e74c3c">🔒 Prérequis : « ${reqQObj ? reqQObj.n : dj.reqQ} »</span>`);
+    h += `<div class=it style="opacity:${reqOk?1:0.65}">`;
+    h += `<div><b>${dj.n}</b> <small>(Niv. rec. ${dj.recLv} · ${dj.rooms.length} salles · Boss + 3 monstres)</small><br><small>${badge} · Drop Boss : Ressource rare chère / Équipement / Rien</small></div>`;
+    h += `<button onclick="closeWin();enterDungeon('${dj.id}')">${reqOk ? "Entrer" : "Verrouillé"}</button>`;
+    h += `</div>`;
+  });
+  win(h);
+}
+
+function initWorldGrid(){
+  // Placement des zones fixes autour du Village (12,10)
+  setGridPos("village", GX0, GY0);
+  setGridPos("port", GX0, GY0+1);
+  setGridPos("plage", GX0-1, GY0);
+  setGridPos("foret", GX0+1, GY0);
+  setGridPos("entree", GX0, GY0-1);
+  setGridPos("cave1", GX0+1, GY0-1);
+  setGridPos("cave2", GX0+2, GY0-1);
+  setGridPos("lac", GX0+2, GY0-2);
+  setGridPos("sanct", GX0, GY0+2);
+
+  // Remplissage des centaines de mini-maps restantes en monde continu
+  let idx=0;
+  for(let gy=0; gy<GH; gy++){
+    for(let gx=0; gx<GW; gx++){
+      if(GMAP[gy][gx]) continue;
+      const dist = Math.hypot(gx-GX0, gy-GY0);
+      const tier = Math.max(1, Math.min(8, Math.ceil(dist / 2.1)));
+      const subIdx = idx % 6;
+      const zl = Math.max(1, Math.min(100, Math.round((tier-1)*12 + 2 + subIdx*2 + (idx%3))));
+      const risk = (tier>=4 && (gx+gy)%3==0) || tier>=7 ? 1 : 0;
+      const id = "m_"+gx+"_"+gy;
+      const mult = 0.85 + tier*0.12 + (risk?0.15:0);
+      const cnt = 3 + (idx%3);
+      const ks = [];
+      const K = ["Bois","Minerai","Fibre","Pierre"];
+      for(let j=0; j<=cnt; j++){
+        const ch = j==cnt;
+        const mkId = id+"_"+j;
+        const baseMon = MB[tier-1][(gx+gy+j)%4];
+        const ROLES=["tank","skirmisher","ranged","bruiser"];
+        const rl = ch ? "boss" : ROLES[(gx+gy+j)%4];
+        MON[mkId] = {
+          n: (ch?"Champion ":"")+baseMon,
+          hp: Math.round((90 + zl*zl*0.32 + zl*11)*(ch?3.5:1.22)*mult),
+          d: Math.round((10 + zl*1.4)*(ch?1.6:1.2)*mult),
+          xp: Math.max(18, Math.round(xpn(zl)/(32+6*zl)*(ch?4.2:1.2))),
+          g: Math.max(10, Math.round((7 + zl*1.75)*(ch?3.1:1.15))),
+          c: sh(BG[tier-1], ch?-70:-22+j*9),
+          ty: TY[(tier+gx+gy+j)%6],
+          s: ch?1.4:1,
+          pm: 2,
+          pa: 6,
+          boss: ch?1:0,
+          role: rl,
+          dr: [["r_"+tier+"_"+K[(gx+gy+j)%4], 0.48], ["p_"+tier, 0.14]]
+        };
+        ks.push(mkId);
+      }
+      const coordLabel = "["+(gx-GX0)+","+(gy-GY0)+"]";
+      Z[id] = {
+        n: TN[tier-1]+" — "+ZN[subIdx]+" "+coordLabel,
+        bg: BG[tier-1],
+        x: {},
+        m: ks,
+        gen: 1,
+        tier,
+        zl,
+        sd: gx*31 + gy*17 + idx,
+        risk,
+        u: tier>=7 && (gx+gy)%2==0,
+        gx,
+        gy
+      };
+      GMAP[gy][gx] = id;
+      ZS.push(id);
+      idx++;
+    }
+  }
+
+  // Connexions continues Nord / Sud / Est / Ouest sur toute la grille
+  for(let gy=0; gy<GH; gy++){
+    for(let gx=0; gx<GW; gx++){
+      const id = GMAP[gy][gx];
+      if(!id || !Z[id]) continue;
+      if(!Z[id].x) Z[id].x = {};
+      if(gy>0 && GMAP[gy-1][gx]) Z[id].x.n = GMAP[gy-1][gx];
+      if(gy<GH-1 && GMAP[gy+1][gx]) Z[id].x.s = GMAP[gy+1][gx];
+      if(gx>0 && GMAP[gy][gx-1]) Z[id].x.w = GMAP[gy][gx-1];
+      if(gx<GW-1 && GMAP[gy][gx+1]) Z[id].x.e = GMAP[gy][gx+1];
+    }
+  }
+}
+
+function getZoneCoordText(z){
+  const d = Z[z];
+  if(!d || typeof d.gx!=="number") return "";
+  return "["+(d.gx-GX0)+","+(d.gy-GY0)+"]";
+}
+
+function wmap(){
+  if(inC)return;
+  const totalMaps = GW*GH;
+  const visitedCount = Object.keys(VZ).length;
+  let h = `<h3>🗺️ Carte du Monde d’Aethelgard <small style="color:#aaa">(${totalMaps} mini-maps continues · ${visitedCount} explorées)</small></h3>`;
+  h += `<p style="margin:4px 0 8px"><small>Position actuelle : <b class="g">${Z[cur].n}</b> ${getZoneCoordText(cur)} · Clique sur une case de la grille pour te déplacer ou voyager.</small></p>`;
+  h += `<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:11px">`;
+  h += `<span>🟢 Village / Sanctuaire</span><span>🟡 Plage</span><span>🌲 Forêt / Prairies</span><span>⛰️ Grotte / Mine</span><span>👤 PNJ de zone</span><span>🏰 Donjon</span><span>☠️ Zone dangereuse</span><span>🧭 Toi</span>`;
+  h += `</div>`;
+  h += `<div id="dofusMapWrap" style="position:relative;overflow:auto;background:#0b0907;border:2px solid #8c7355;padding:6px;border-radius:4px">`;
+  h += `<canvas id="dofusMapCv" width="768" height="480" style="display:block;width:100%;max-width:768px;height:auto;cursor:pointer;margin:0 auto"></canvas>`;
+  h += `<div id="dofusMapInfo" style="margin-top:6px;padding:5px 8px;background:#171310;border:1px solid #5c4a3b;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Survole ou clique sur une mini-map de la grille.</span><span class="g">${visitedCount}/${totalMaps}</span></div>`;
+  h += `</div>`;
+  h += `<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center">`;
+  h += `<button onclick="closeWin();enter('village',460,260)">🏘️ Revenir au Village [0,0]</button>`;
+  h += `<button onclick="rift()">🌀 Failles Supérieures (Niv. ${P.gr||1})</button>`;
+  h += `</div>`;
+  win(h);
+
+  const mc = $("dofusMapCv");
+  if(!mc) return;
+  const mcx = mc.getContext("2d");
+  const cw = mc.width / GW;
+  const ch = mc.height / GH;
+
+  function cellColor(id){
+    if(id=="village"||id=="port"||id=="sanct") return "#2ecc71";
+    if(id=="plage") return "#f1c40f";
+    if(id=="foret") return "#1e8449";
+    if(id=="entree"||id=="cave1"||id=="cave2"||id=="lac") return "#7f8c8d";
+    const d = Z[id];
+    if(!d) return "#333";
+    return d.bg || BG[(d.tier||1)-1];
+  }
+
+  function renderDofusMap(hovGx, hovGy){
+    mcx.clearRect(0,0,mc.width,mc.height);
+    for(let gy=0; gy<GH; gy++){
+      for(let gx=0; gx<GW; gx++){
+        const id = GMAP[gy][gx];
+        const d = Z[id];
+        const x = gx*cw, y = gy*ch;
+        const isVis = !!VZ[id] || id==cur;
+        mcx.fillStyle = cellColor(id);
+        mcx.globalAlpha = isVis ? 0.92 : 0.42;
+        mcx.fillRect(x, y, cw, ch);
+
+        if(d && d.risk){
+          mcx.fillStyle = "rgba(192,57,43,0.42)";
+          mcx.fillRect(x, y, cw, ch);
+        }
+
+        // Brouillard léger sur les mini-maps non encore visitées
+        if(!isVis){
+          mcx.fillStyle = "rgba(8,8,10,0.45)";
+          mcx.fillRect(x, y, cw, ch);
+        }
+
+        // Bordure de grille style carte Dofus
+        mcx.globalAlpha = 1;
+        mcx.strokeStyle = "rgba(255,235,180,0.18)";
+        mcx.lineWidth = 1;
+        mcx.strokeRect(x+0.5, y+0.5, cw-1, ch-1);
+
+        // Repère du Village [0,0]
+        if(gx==GX0 && gy==GY0){
+          mcx.fillStyle = "#fff";
+          mcx.font = "bold 9px sans-serif";
+          mcx.textAlign = "center";
+          mcx.fillText("★", x+cw/2, y+ch/2+3);
+        }
+
+        // Survol
+        if(gx===hovGx && gy===hovGy){
+          mcx.strokeStyle = "#f7dc6f";
+          mcx.lineWidth = 2;
+          mcx.strokeRect(x+1, y+1, cw-2, ch-2);
+        }
+
+        // PNJ présents sur la mini-map de la zone
+        const zoneNpcs = Object.values(NP).filter(n => n.z == id && (n.id != "b_" + id || d.gen));
+        if(zoneNpcs.length){
+          const maxDots = Math.min(zoneNpcs.length, 4);
+          for(let ni=0; ni<maxDots; ni++){
+            const npc = zoneNpcs[ni];
+            const nx = npc.id == "eldrin" ? x + cw*0.5 : x + cw*(0.24 + (ni%2)*0.52);
+            const ny = npc.id == "eldrin" ? y + ch*0.26 : y + ch*(0.26 + Math.floor(ni/2)*0.48);
+            mcx.fillStyle = npc.h || "#f4d03f";
+            mcx.beginPath();
+            mcx.arc(nx, ny, Math.max(2.2, Math.min(cw,ch)*0.11), 0, Math.PI*2);
+            mcx.fill();
+            mcx.strokeStyle = "#111";
+            mcx.lineWidth = 1;
+            mcx.stroke();
+          }
+          if(zoneNpcs.length > 4){
+            mcx.fillStyle = "#fff";
+            mcx.font = "bold 8px sans-serif";
+            mcx.textAlign = "right";
+            mcx.fillText("+"+(zoneNpcs.length-4), x+cw-2, y+ch-2);
+          }
+        }
+
+        // Donjon présent sur cette mini-map
+        const zoneDj = getDungeonInZone(id);
+        if(zoneDj){
+          const djLocked = zoneDj.reqQ && qs[zoneDj.reqQ] != 2;
+          mcx.fillStyle = djLocked ? "#e74c3c" : "#f4d03f";
+          mcx.beginPath();
+          mcx.moveTo(x+cw*0.78, y+ch*0.16);
+          mcx.lineTo(x+cw*0.92, y+ch*0.34);
+          mcx.lineTo(x+cw*0.78, y+ch*0.52);
+          mcx.lineTo(x+cw*0.64, y+ch*0.34);
+          mcx.closePath();
+          mcx.fill();
+          mcx.strokeStyle = "#111";
+          mcx.lineWidth = 1;
+          mcx.stroke();
+        }
+
+        // Position actuelle du joueur
+        if(id==cur){
+          mcx.fillStyle = "#e74c3c";
+          mcx.beginPath();
+          mcx.arc(x+cw/2, y+ch/2, Math.min(cw,ch)*0.34, 0, Math.PI*2);
+          mcx.fill();
+          mcx.strokeStyle = "#fff";
+          mcx.lineWidth = 1.5;
+          mcx.stroke();
+        }
+      }
+    }
+  }
+
+  renderDofusMap(null, null);
+
+  mc.onmousemove = e => {
+    const rect = mc.getBoundingClientRect();
+    const gx = Math.floor(((e.clientX - rect.left) * mc.width / rect.width) / cw);
+    const gy = Math.floor(((e.clientY - rect.top) * mc.height / rect.height) / ch);
+    if(gx>=0 && gx<GW && gy>=0 && gy<GH){
+      renderDofusMap(gx, gy);
+      const id = GMAP[gy][gx];
+      const d = Z[id];
+      const info = $("dofusMapInfo");
+      if(info && d){
+        const lvTxt = d.zl ? ` · Niv. ${d.zl}` : "";
+        const rskTxt = d.risk ? ` · ☠️ Dangereuse` : "";
+        const zNpcs = Object.values(NP).filter(n => n.z == id && (n.id != "b_" + id || d.gen));
+        const npcTxt = zNpcs.length ? ` · 👤 PNJ : ${zNpcs.map(n=>n.n).join(", ")}` : "";
+        const hDj = getDungeonInZone(id);
+        const djStatus = hDj ? ((hDj.reqQ && qs[hDj.reqQ] != 2) ? " 🔒" : " 🔓") : "";
+        const djTxt = hDj ? ` · <span style="color:#f7dc6f">🏰 Donjon : ${hDj.n}${djStatus}</span>` : "";
+        const visTxt = (VZ[id]||id==cur) ? "Explorée" : "Inexplorée";
+        info.innerHTML = `<span><b class="g">[${gx-GX0},${gy-GY0}]</b> ${d.n}${lvTxt}${rskTxt}${npcTxt}${djTxt}</span><span style="color:#bbb">${visTxt} · Clic pour voyager</span>`;
+      }
+    }
+  };
+
+  mc.onmouseleave = () => {
+    renderDofusMap(null, null);
+  };
+
+  mc.onclick = e => {
+    const rect = mc.getBoundingClientRect();
+    const gx = Math.floor(((e.clientX - rect.left) * mc.width / rect.width) / cw);
+    const gy = Math.floor(((e.clientY - rect.top) * mc.height / rect.height) / ch);
+    if(gx>=0 && gx<GW && gy>=0 && gy<GH){
+      const id = GMAP[gy][gx];
+      if(id && Z[id]){
+        closeWin();
+        enter(id, W/2, H/2);
+      }
+    }
+  };
+}
+function rift(){if(inC)return;if(P.lv<60)return toast('Niveau 60 requis !');const n=P.gr||1;mkZone('rift',{t:8,zl:96+n*4,n:'🌀 Faille Supérieure '+n,sd:n,risk:1,cnt:6,mult:Math.pow(1.12,n),rift:1});delete Z.rift.mo;closeWin();enter('rift',100,260)}
+function gather(nd){const t=Z[cur].tier,id='r_'+t+'_'+nd.k,n=R(1,3);nd.ok=0;nd.rt=Date.now()+RESPAWN_MS;add(id,n);P.gat=(P.gat||0)+n;toast('⛏️ +'+n+' '+IT[id].n);checkAch()}
+function forge(){let h='<h3>⚒️ Forge</h3><p><small>Fabrique de l’équipement avec les ressources récoltées (qualité aléatoire, parfois légendaire).</small></p>';for(let t=1;t<=8;t++){const nd=(t-1)*12+1,c1=8+t*2;h+=`<div class=it style=opacity:${P.lv>=nd?1:.4}><span><b>Équipement T${t}</b> <small>Niv. ${nd}+ · ${c1} Minerai T${t} + ${c1} Bois T${t} · ${t*t*20} 🔮</small></span><button onclick=craft(${t})>Forger</button></div>`}win(h)}
+function craft(t){const nd=(t-1)*12+1,c1=8+t*2,a='r_'+t+'_Minerai',b='r_'+t+'_Bois',g=t*t*20;if(P.lv<nd)return toast('Niveau '+nd+' requis !');if((P.inv[a]||0)<c1||(P.inv[b]||0)<c1||P.gold<g)return toast('Ressources ou Oryons insuffisants !');for(let i=0;i<c1;i++){rem(a);rem(b)}P.gold-=g;const it=genItem(t,nd+R(0,8),1);S.cr=(S.cr||0)+1;toast('⚒️ Forgé : '+it.n);forge();checkAch();ui()}
+function junk(){let g=0;for(const i of Object.keys(P.inv))if(i[0]=='g'&&IT[i].rar<=1){g+=sp(i)*P.inv[i];delete P.inv[i]}P.gold+=g;toast('♻️ Vendu : +'+g+' 🔮');invW();ui()}
+// ---------- sprites
+function weapon(c,cl,w){const k=w?IT[w].col:"#9b6a35";
+if(cl=="Cra"){c.strokeStyle=w?k:"#b87938";c.lineWidth=3;c.beginPath();c.arc(4,-12,15,-1.3,1.3);c.stroke();c.strokeStyle="#e8d8a0";c.lineWidth=1;c.beginPath();c.moveTo(7,-26);c.lineTo(7,2);c.stroke()}
+else if(cl=="Eniripsa"){rc(c,-2,-30,4,36,"#b7894d");rc(c,-5,-37,10,8,w?k:"#e9d16b")}
+else if(cl=="Sram"){rc(c,-1,-18,3,18,w?k:"#bfc4c9");rc(c,-4,-1,9,3,"#333")}
+else if(cl=="Ecaflip"){rc(c,-6,-16,11,15,"#eee8d5");rc(c,-3,-13,5,5,"#a33a3a");if(w)rc(c,-1,-28,3,12,k)}
+else{rc(c,-2,-28,5,28,k);rc(c,-6,-2,13,3,"#6b4a2a")}}
+function hero(c,x,y,cl,col,eq,t,s8,fr,s){
+c.save();c.translate(Math.round(x),Math.round(y));c.scale(fr?s:-s,s);
+const wk=s8=="walk",sw=wk?Math.sin(t*.28):0,bob=wk?-Math.abs(sw)*2:Math.sin(t*.07),at=s8=="atk"?Math.sin((1-P.atk/14)*Math.PI):0,l=Math.round(sw*4),sk="#f0c39a";
+rc(c,-13,-2,26,4,"rgba(0,0,0,.4)");
+rc(c,-7+l,-14,6,12,"#2b2f3a");rc(c,1-l,-14,6,12,"#2b2f3a");rc(c,-8+l,-4,8,4,"#14110e");rc(c,-l,-4,8,4,"#14110e");
+c.translate(0,bob);
+if(eq.cape){const k=IT[eq.cape].col;rc(c,-12,-36,24,27,k);rc(c,-12,-12,24,4,sh(k,-40))}
+rc(c,-10,-34,20,22,sh(col,-30));rc(c,-8,-33,16,8,col);rc(c,-10,-16,20,3,"#3a2a1a");rc(c,-2,-17,4,5,"#d4af37");
+if(eq.amulet)rc(c,-2,-27,4,4,"#5dade2");
+rc(c,-15,-32,5,13,sh(col,-10));rc(c,-15,-20,5,4,sk);
+c.save();c.translate(12,-30);c.rotate(-.3+at*1.9);rc(c,-2,0,5,13,sh(col,-10));rc(c,-2,12,5,4,sk);c.translate(1,14);weapon(c,cl,eq.weapon);c.restore();
+rc(c,-8,-48,16,15,"#d9a47a");rc(c,-6,-46,12,11,sk);rc(c,-4,-43,3,3,"#1b1410");rc(c,2,-43,3,3,"#1b1410");
+if(cl=="Iop"){rc(c,-9,-52,18,6,"#c0392b");rc(c,-6,-58,4,7,"#c0392b");rc(c,0,-59,4,8,"#c0392b");rc(c,5,-57,4,6,"#c0392b");rc(c,-16,-33,7,8,"#8f8a7c");rc(c,9,-33,7,8,"#8f8a7c")}
+else if(cl=="Cra"){rc(c,-10,-52,20,8,"#315f3a");rc(c,-11,-47,4,13,"#315f3a");rc(c,6,-59,3,10,"#e8d8a0")}
+else if(cl=="Eniripsa"){rc(c,-11,-51,22,5,"#eee1d0");rc(c,-6,-60,12,10,"#eee1d0");rc(c,-2,-58,4,4,"#e9d16b");rc(c,-10,-47,3,14,"#e08aa0")}
+else if(cl=="Sram"){rc(c,-10,-53,20,10,"#171527");rc(c,-9,-40,18,5,"#171527");rc(c,2,-44,3,2,"#e74c3c")}
+else{rc(c,-8,-52,16,5,"#5e351d");c.fillStyle="#9b6935";c.beginPath();c.moveTo(-9,-61);c.lineTo(-3,-52);c.lineTo(-10,-52);c.fill();c.beginPath();c.moveTo(9,-61);c.lineTo(10,-52);c.lineTo(3,-52);c.fill();c.strokeStyle="#9b6935";c.lineWidth=4;c.beginPath();c.arc(-15,-8,10,.4,1.9);c.stroke()}
+rc(c,-5,-44,4,4,"#fff");rc(c,2,-44,4,4,"#fff");rc(c,-3,-43,2,3,"#1b1410");rc(c,4,-43,2,3,"#1b1410");rc(c,-3,-37,6,1,"#b5705a");rc(c,-10,-34,3,19,"rgba(255,255,255,.14)");rc(c,7,-34,3,19,"rgba(0,0,0,.22)");rc(c,-6,-46,12,2,"rgba(255,255,255,.2)");c.strokeStyle="rgba(0,0,0,.65)";c.lineWidth=1;c.strokeRect(-10.5,-34.5,21,22);c.strokeRect(-8.5,-48.5,17,15);
+const tc=Object.values(eq).filter(Boolean).length;if(tc>=3){const k=IT[eq.head||eq.cape||eq.weapon].col;rc(c,-17,-36,8,7,k);rc(c,9,-36,8,7,k);rc(c,-17,-30,8,1,"rgba(0,0,0,.4)");rc(c,9,-30,8,1,"rgba(0,0,0,.4)")}
+if(tc==4){c.strokeStyle="rgba(244,208,63,"+(.4+Math.sin(tick*.1)*.2)+")";c.lineWidth=2;c.beginPath();c.ellipse(0,0,22,6,0,0,7);c.stroke()}
+if(at>.15){c.strokeStyle="rgba("+(P.sp=="ult"?"255,120,60":P.sp=="zap"?"120,200,255":"255,255,255")+","+at+")";c.lineWidth=4;c.beginPath();c.arc(12,-26,28,-1.3,-1.3+at*2.4);c.stroke()}
+if(eq.head){const k=IT[eq.head].col;rc(c,-10,-52,20,7,k);rc(c,-2,-58,4,7,k);rc(c,-10,-46,3,9,k);rc(c,7,-46,3,9,k)}
+c.restore()}
+function npcSpr(c,n){c.save();c.translate(Math.round(n.x),Math.round(n.y));const l=n.mv?Math.round(Math.sin(tick*.2)*3):0;
+rc(c,-12,-2,24,4,"rgba(0,0,0,.4)");rc(c,-6+l,-10,5,9,"#222");rc(c,1-l,-10,5,9,"#222");rc(c,-10,-32,20,24,n.c);rc(c,-10,-14,20,3,sh(n.c,-40));rc(c,-14,-30,5,13,n.c);rc(c,9,-30,5,13,n.c);
+rc(c,-7,-46,14,14,"#f0c39a");rc(c,-4,-41,3,3,"#111");rc(c,2,-41,3,3,"#111");rc(c,-9,-50,18,6,n.h);rc(c,-5,-55,10,6,n.h);
+if(n.id=="eldrin")rc(c,-7,-33,14,5,"#fff");
+c.restore()}
+function mon(c,m,x,y,t){const d=MON[m.k],b=Math.round(Math.sin(t*.08+x)*2),k=d.c,s=d.s||1,e=(a,bb)=>{rc(c,a,bb,4,5,"#fff");rc(c,a+1,bb+1,2,3,"#111")};
+c.save();c.translate(Math.round(x+(m.hit>0?R(-3,3):0)),Math.round(y));c.scale(s,s);rc(c,-16,-3,32,5,"rgba(0,0,0,.4)");c.shadowColor="rgba(0,0,0,.7)";c.shadowOffsetX=2;c.shadowOffsetY=2;
+if(d.ty=="blob"||d.ty=="king"){if(m.k=="dummy")rc(c,-4,-20,8,20,"#5c4028");rc(c,-14,-26+b,28,22,k);rc(c,-10,-30+b,20,6,k);rc(c,-9,-24+b,8,4,"rgba(255,255,255,.35)");e(-8,-17+b);e(3,-17+b);if(d.ty=="king"){rc(c,-10,-38+b,20,7,"#f4d03f");rc(c,-10,-42+b,4,5,"#f4d03f");rc(c,-2,-44+b,4,7,"#f4d03f");rc(c,6,-42+b,4,5,"#f4d03f")}}
+else if(d.ty=="crab"){rc(c,-14,-18+b,28,13,k);rc(c,-22,-27+b,9,9,k);rc(c,13,-27+b,9,9,k);for(let i=0;i<3;i++){rc(c,-18,-6+i*0,3,6,sh(k,-40));rc(c,15,-6,3,6,sh(k,-40))}e(-7,-23+b);e(3,-23+b)}
+else if(d.ty=="wolf"){rc(c,-18,-22+b,30,14,k);rc(c,8,-31+b,14,13,k);rc(c,9,-36+b,4,6,k);rc(c,17,-36+b,4,6,k);rc(c,20,-25+b,6,5,"#555");rc(c,-16,-9,5,8,sh(k,-40));rc(c,6,-9,5,8,sh(k,-40));rc(c,-26,-27+b,9,4,k);rc(c,14,-28+b,3,3,"#f1c40f")}
+else if(d.ty=="bat"){const f=b*3;rc(c,-26,-40+f,18,8,k);rc(c,8,-40+f,18,8,k);rc(c,-7,-42+f,14,14,sh(k,-30));rc(c,-5,-46+f,4,5,sh(k,-30));rc(c,2,-46+f,4,5,sh(k,-30));rc(c,-4,-38+f,3,3,"#f1c40f");rc(c,2,-38+f,3,3,"#f1c40f")}
+else if(d.ty=="golem"){rc(c,-16,-34,32,30,k);rc(c,-9,-47,18,13,sh(k,15));rc(c,-24,-32,8,22,k);rc(c,16,-32,8,22,k);rc(c,-6,-42,4,4,"#e74c3c");rc(c,3,-42,4,4,"#e74c3c");rc(c,-4,-26,2,14,sh(k,-50))}
+else{for(let i=0;i<4;i++)rc(c,-16+i*9,-14-Math.abs(Math.sin(t*.1+i))*6,12,12,i?k:sh(k,20));e(-12,-24);e(-5,-24)}
+c.restore();
+c.font="bold 11px sans-serif";c.textAlign="center";c.fillStyle="#e74c3c";c.fillText(d.n,x,y-48*s-8);rc(c,x-18,y-48*s-5,36,5,"#000");rc(c,x-18,y-48*s-5,36*Math.max(0,m.hp/d.hp),5,"#2ecc71")}
+// ---------- décors
+function getHoverDir(z){if(inC||!Z[z]||!mxHover)return null;const e=Z[z].x,pad=46;
+if(e.n&&myHover<pad)return"n";
+if(e.s&&myHover>H-pad)return"s";
+if(e.w&&mxHover<pad)return"w";
+if(e.e&&mxHover>W-pad)return"e";
+return null}
+function drawEdgeDarken(z){const dir=getHoverDir(z);if(!dir)return;const c=cx,d=Z[z].x[dir],name=Z[d].n.replace(/ \S+$/,"");
+c.save();const edgeW=68;
+if(dir=="n"){const g=c.createLinearGradient(0,0,0,edgeW);g.addColorStop(0,"rgba(0,0,0,.65)");g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.fillRect(0,0,W,edgeW)}
+else if(dir=="s"){const g=c.createLinearGradient(0,H,0,H-edgeW);g.addColorStop(0,"rgba(0,0,0,.65)");g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.fillRect(0,H-edgeW,W,edgeW)}
+else if(dir=="w"){const g=c.createLinearGradient(0,0,edgeW,0);g.addColorStop(0,"rgba(0,0,0,.65)");g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.fillRect(0,0,edgeW,H)}
+else if(dir=="e"){const g=c.createLinearGradient(W,0,W-edgeW,0);g.addColorStop(0,"rgba(0,0,0,.65)");g.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=g;c.fillRect(W-edgeW,0,edgeW,H)}
+c.font="bold 12px sans-serif";c.textAlign="center";c.fillStyle="#fff";c.shadowColor="#000";c.shadowBlur=4;
+const lx=dir=="w"?90:dir=="e"?W-90:W/2,ly=dir=="n"?26:dir=="s"?H-16:H/2;
+c.fillText("➔ "+name,lx,ly);c.restore()}
+function house(x,y){rc(cx,x,y,60,50,"#8c6f56");cx.fillStyle="#a5382b";cx.beginPath();cx.moveTo(x-8,y);cx.lineTo(x+30,y-28);cx.lineTo(x+68,y);cx.fill();rc(cx,x+22,y+20,16,30,"#4a3525");rc(cx,x+8,y+10,12,12,"#ffd700")}
+function bg(z){const c=cx,d=Z[z];rc(c,0,0,W,H,d.bg);
+if(z=="sanct")rc(c,0,220,W,100,"#4a3b2c");
+else if(z=="port"){rc(c,0,360,W,160,"#2980b9");rc(c,0,342,W,22,"#f1c40f");rc(c,405,250,110,270,"#5c4028");for(let i=0;i<13;i++)rc(c,405,256+i*20,110,2,"#382515")}
+else if(z=="village"){rc(c,415,0,90,H,"#c9a24d");rc(c,0,215,W,90,"#c9a24d");c.fillStyle="#7f8c8d";c.beginPath();c.arc(460,260,36,0,7);c.fill();c.fillStyle="#2e86c1";c.beginPath();c.arc(460,260,24,0,7);c.fill();house(590,80);house(770,380);house(50,380);
+ST.forEach(s=>{rc(c,s.x,s.y+20,80,40,"#5c4028");rc(c,s.x-5,s.y,90,22,s.c);for(let i=0;i<9;i++)if(i%2)rc(c,s.x-5+i*10,s.y,10,22,"#eee");c.font="bold 10px sans-serif";c.textAlign="center";c.fillStyle="#fff";c.fillText("HV "+s.t,s.x+40,s.y+44)})}
+else if(z=="plage"){rc(c,0,0,180,H,"#2980b9");rc(c,168,0,14,H,"#ecf0f1");rc(c,W-60,0,60,H,"#27ae60")}
+else if(z=="foret")for(let i=0;i<9;i++){const x=(i*83+30)%W,y=i%2?340:50;rc(c,x-4,y,8,22,"#5c4028");c.fillStyle="#145a32";c.beginPath();c.arc(x,y,28,0,7);c.fill()}
+else if(z=="entree"){rc(c,0,0,W,140,"#7f8c8d");c.fillStyle="#111";c.beginPath();c.arc(350,140,50,Math.PI,0);c.fill()}
+else if(d.gen){for(let i=0;i<14;i++){const x=(i*113+d.sd*37)%650+25,y=(i*71+d.sd*19)%300+70;rc(c,x,y,10+i%3*6,8,sh(d.bg,-25));rc(c,x+2,y-8,6,8,sh(d.bg,18))}}
+else{for(let i=0;i<16;i++)rc(c,(i*97)%640+30,(i*61)%320+50,22,14,"#3a3540");
+if(z=="lac"){c.fillStyle="#1b4f72";c.beginPath();c.ellipse(350,210,170,90,0,0,7);c.fill();c.fillStyle="rgba(93,173,226,.3)";c.beginPath();c.ellipse(350,210,120,60,0,0,7);c.fill()}
+[[30,60],[660,60],[30,340],[660,340]].forEach(p=>{rc(c,p[0],p[1],4,14,"#5c4028");rc(c,p[0]-2,p[1]-6,8,7,"#ff9d2e");c.fillStyle="rgba(255,157,46,"+(.12+Math.sin(tick*.2+p[0])*.03)+")";c.beginPath();c.arc(p[0]+2,p[1],60,0,7);c.fill()})}
+const djHere = getDungeonAtZone(z);
+if(djHere){
+  const px = djHere.entryX, py = djHere.entryY;
+  const locked = djHere.reqQ && qs[djHere.reqQ] != 2;
+  c.save();
+  c.fillStyle = locked ? "rgba(192,57,43,0.35)" : "rgba(244,208,63,0.28)";
+  c.beginPath(); c.arc(px, py, 34, 0, Math.PI*2); c.fill();
+  rc(c, px-22, py-24, 44, 34, locked ? "#4a2323" : "#5c3c18");
+  c.strokeStyle = locked ? "#e74c3c" : "#f4d03f";
+  c.lineWidth = 2; c.strokeRect(px-22, py-24, 44, 34);
+  c.font = "bold 11px sans-serif"; c.textAlign = "center";
+  c.fillStyle = locked ? "#ff8a80" : "#f7dc6f";
+  c.fillText((locked ? "🔒 " : "🏰 ") + djHere.n, px, py-32);
+  c.font = "10px sans-serif"; c.fillStyle = "#fff";
+  c.fillText(locked ? "Quête requise" : "Cliquer pour entrer", px, py+22);
+  c.restore();
+}
+if(isDungeonRoomZone(z) && DJ_RUN){
+  const dj = DUNGEONS[DJ_RUN.djId];
+  const rm = dj.rooms[DJ_RUN.roomIdx];
+  const canNext = canAdvanceDungeonRoom();
+  c.save();
+  rc(c, W-195, 14, 180, 44, "rgba(18,14,10,0.85)");
+  c.strokeStyle = "#d4af37"; c.lineWidth = 1.5; c.strokeRect(W-195, 14, 180, 44);
+  c.font = "bold 11px sans-serif"; c.textAlign = "left"; c.fillStyle = "#f4d03f";
+  c.fillText("🏰 Salle " + (DJ_RUN.roomIdx+1) + "/" + dj.rooms.length + (rm.boss ? " · BOSS" : ""), W-185, 30);
+  c.font = "10px sans-serif"; c.fillStyle = canNext ? "#2ecc71" : "#e74c3c";
+  c.fillText(canNext ? (DJ_RUN.roomIdx+1 < dj.rooms.length ? "➔ Salle suivante (clic)" : "🏆 Valider donjon (clic)") : "⚔️ Vider la salle d’abord", W-185, 46);
+  // Bouton fuite/retour en bas à gauche
+  rc(c, 16, H-42, 130, 28, "rgba(140,40,30,0.88)");
+  c.strokeStyle = "#f5b7b1"; c.strokeRect(16, H-42, 130, 28);
+  c.font = "bold 10px sans-serif"; c.textAlign = "center"; c.fillStyle = "#fff";
+  c.fillText("🚪 Quitter le donjon", 81, H-24);
+  c.restore();
+}
+drawEdgeDarken(z)}
+let ENEMIES=[], curIdx=0;
+function getMobGroup(zk, m){
+  const list=(Z[zk]&&Z[zk].mo)||[];
+  const zObj=Z[zk];
+  if(zObj && zObj.isBossRoom && zObj.bossKey){
+    const aliveAll=list.filter(x=>x.alive);
+    if(aliveAll.some(x=>x.k===zObj.bossKey))return aliveAll;
+  }
+  if(!m.grp)return [m];
+  return list.filter(x=>x.alive&&x.grp==m.grp);
+}
+function arena(){const c=cx;rc(c,0,0,W,H,"#1c1815");for(let r=0;r<8;r++)for(let q=0;q<14;q++){rc(c,q*T,r*T,T,T,(r+q)%2?"#221c18":"#2b241f");c.strokeStyle="rgba(212,175,55,.15)";c.strokeRect(q*T,r*T,T,T);
+if(turn=="p"){const d=D(P.gx,P.gy,q,r),rng=CL[P.cls].r+(SP.find(x=>x.k==P.sp)||SP[0]).r;
+const onEnemy=ENEMIES.some(e=>e.alive&&e.gx==q&&e.gy==r);
+if(onEnemy&&d<=rng)rc(c,q*T+2,r*T+2,T-4,T-4,"rgba(231,76,60,.45)");
+else if(!onEnemy&&d>0&&d<=P.pm)rc(c,q*T+2,r*T+2,T-4,T-4,"rgba(52,152,219,.28)")}}
+ENEMIES.forEach((e,idx)=>{if(!e.alive)return;if(idx==curIdx&&turn=="e"){rc(c,e.gx*T+1,e.gy*T+1,T-2,T-2,"rgba(244,208,63,.35)")}
+c.font="bold 9px sans-serif";c.textAlign="center";c.fillStyle="#f5e6c4";c.fillText(e.pa+"PA "+e.pm+"PM",e.ex,e.ey+12)})}
+// ---------- boucle
+function spawnZoneMobs(z){
+  const d=Z[z]; if(!d||!d.m||!d.m.length) return [];
+  if(z=="sanct"){
+    const k=d.m[0];
+    return [{k,x:740,y:265,hp:MON[k].hp,alive:1,hit:0,rt:0,grp:1,leader:1,tag:"Mannequin d’entraînement"}];
+  }
+  const out=[];
+  let gId=1, i=0;
+  while(i<d.m.length){
+    const canGroup = !d.m[i].includes("roi") && (d.m.length - i >= 2) && (i%3!=2);
+    const sz = canGroup ? Math.min(3, R(2,3)) : 1;
+    const bx = 220 + ((gId-1)*215)%560;
+    const by = 155 + ((gId-1)*135)%265;
+    for(let g=0;g<sz&&i<d.m.length;g++,i++){
+      const k=d.m[i], spc=monSpec(k);
+      out.push({
+        k,
+        x: Math.max(120, Math.min(W-90, bx + (g-1)*44 + R(-10,10))),
+        y: Math.max(115, Math.min(H-55, by + (g%2?26:-22) + R(-8,8))),
+        hp: spc.hp,
+        alive: 1,
+        hit: 0,
+        rt: 0,
+        grp: sz>1 ? gId : 0,
+        leader: g==0 ? 1 : 0,
+        tag: sz>1 ? "Groupe ×"+sz : (spc.boss?"Boss":"Solo")
+      });
+    }
+    gId++;
+  }
+  return out;
+}
+function checkRespawns(){const now=Date.now();
+for(const zk in Z){const d=Z[zk];if(d.mo){
+  const deadGroups=new Set();
+  d.mo.forEach(m=>{if(!m.alive&&m.rt&&now>=m.rt){if(m.grp)deadGroups.add(m.grp);else{
+    const nk=d.m[R(0,d.m.length-1)], spc=monSpec(nk);
+    m.k=nk;m.alive=1;m.hp=spc.hp;m.hit=0;m.rt=0;
+    if(zk!="sanct"){m.x=R(150,W-110);m.y=R(130,H-70)}
+  }}});
+  if(deadGroups.size){
+    deadGroups.forEach(gid=>{
+      const grpMobs=d.mo.filter(x=>x.grp==gid);
+      const bx=R(170,W-160), by=R(140,H-90);
+      grpMobs.forEach((m,gi)=>{
+        const nk=d.m[R(0,d.m.length-1)], spc=monSpec(nk);
+        m.k=nk;m.alive=1;m.hp=spc.hp;m.hit=0;m.rt=0;
+        m.x=Math.max(110,Math.min(W-80,bx+(gi-1)*44));
+        m.y=Math.max(110,Math.min(H-50,by+(gi%2?24:-20)));
+      });
+    });
+  }
+}
+if(d.no)d.no.forEach(n=>{if(!n.ok&&n.rt&&now>=n.rt){n.ok=1;n.rt=0}})}}
+function upd(){tick++;if(!gameOn)return;if(P.atk>0)P.atk--;
+if(tick%30==0)checkRespawns();
+const dx=P.tx-P.x,dy=P.ty-P.y,d=Math.hypot(dx,dy);
+if(inC){P.x+=(P.gx*T+25-P.x)*.25;P.y+=(P.gy*T+40-P.y)*.25;P.mv=0;
+ENEMIES.forEach(e=>{if(!e.alive)return;e.ex+=(e.gx*T+25-e.ex)*.22;e.ey+=(e.gy*T+40-e.ey)*.22;if(e.hit>0)e.hit--})}
+else if(d>3){P.x+=dx/d*3.2;P.y+=dy/d*3.2;P.mv=1;if(Math.abs(dx)>1)P.face=dx>0?1:0}else P.mv=0;
+if(E&&E.hit>0)E.hit--;(Z[cur].mo||[]).forEach(m=>m.hit>0&&m.hit--);
+if(!inC){for(const k in NP){const n=NP[k];if(n.z!=cur||k=="eldrin")continue;if(n.w>0){n.w--;n.mv=0;continue}const a=n.tx-n.x,b=n.ty-n.y,e=Math.hypot(a,b);if(e<2){n.w=R(60,240);n.tx=R(n.b[0],n.b[1]);n.ty=R(n.b[2],n.b[3])}else{n.x+=a/e*.6;n.y+=b/e*.6;n.mv=1;n.f=a>0}}
+const x=Z[cur].x;let n=null;
+if(x.w&&P.x<14){n=x.w;enter(n,W-40,P.y)}else if(x.e&&P.x>W-14){enter(x.e,40,P.y)}else if(x.n&&P.y<58){enter(x.n,P.x,H-20)}else if(x.s&&P.y>H-8){enter(x.s,P.x,70)}
+if(tick%90==0&&P.hp<maxHp())P.hp++}
+if(tick%20==0){ui();syncRealtimeEncryptedState();const cLbl=$("zcCountLabel");if(cLbl){const pc=getZonePeers(cur).length+1;cLbl.textContent=`(${pc} joueur${pc>1?"s":""} ici)`;}}
+  if(tick%4==0)broadcastRealtimePeer(false);
+for(let i=dmgT.length-1;i>=0;i--){const t=dmgT[i];t.y-=.8;t.a-=.02;if(t.a<=0)dmgT.splice(i,1)}}
+function draw(){
+if(!$("menu").classList.contains("hidden")){const c=$("pvm").getContext("2d");c.clearRect(0,0,120,140);hero(c,60,125,$("cls").value,$("col").value,{},tick,"idle",1,1.4);return}
+if(!gameOn)return;const c=cx;c.clearRect(0,0,W,H);
+if(inC)arena();else bg(cur);
+const L=[];
+if(!inC){for(const k in NP){const n=NP[k];if(n.z==cur)L.push([n.y,()=>{npcSpr(c,n);const ph=(tick+n.o)%500;
+const hasQ=Q.some(q=>q.npc==k&&qs[q.id]!=2&&(!q.req||qs[q.req]==2));
+c.font="bold 11px sans-serif";c.textAlign="center";c.fillStyle="#d4af37";c.fillText(n.n,n.x,n.y-64);if(hasQ||(k=="eldrin"&&tut<3)){c.fillStyle="#ffd700";c.fillText("❗",n.x,n.y-76)}
+if(ph<150&&n.l.length){const tx=n.l[Math.floor((tick+n.o)/500)%n.l.length];c.font="11px sans-serif";const w=c.measureText(tx).width+12;rc(c,n.x-w/2,n.y-104,w,20,"#fff");c.fillStyle="#111";c.fillText(tx,n.x,n.y-90)}}])}
+(Z[cur].mo||[]).forEach(m=>{if(!m.alive)return;L.push([m.y,()=>{
+  if(m.grp){const mates=getMobGroup(cur,m);
+    if(mates.length>1){c.save();c.strokeStyle="rgba(244,208,63,.45)";c.setLineDash([4,4]);c.lineWidth=1.5;
+    mates.forEach(gt=>{c.beginPath();c.moveTo(m.x,m.y-6);c.lineTo(gt.x,gt.y-6);c.stroke()});c.restore()}
+    c.font="bold 10px sans-serif";c.textAlign="center";c.fillStyle="#f4d03f";c.fillText("⚔️ Groupe ×"+mates.length,m.x,m.y-68)
+  }
+  mon(c,m,m.x,m.y,tick)
+}])});(Z[cur].no||[]).forEach(n=>L.push([n.y,()=>{rc(c,n.x-10,n.y-14,20,14,n.ok?"#8e6b3e":"#444");rc(c,n.x-6,n.y-22,12,8,n.ok?"#2ecc71":"#555");c.fillStyle="#fff";c.font="10px sans-serif";c.textAlign="center";c.fillText(n.ok?n.k:"…",n.x,n.y+10)}]))}
+else ENEMIES.forEach(e=>e.alive&&L.push([e.ey,()=>mon(c,e,e.ex,e.ey,tick)]));
+L.push([P.y,()=>{hero(c,P.x,P.y,P.cls,P.col,P.eq,P.atk>0?P.atk:tick,P.atk>0?"atk":P.mv?"walk":"idle",P.face,inC?1.1:1);if(inC){rc(c,P.x-20,P.y-76,40,5,"#000");rc(c,P.x-20,P.y-76,40*P.hp/maxHp(),5,"#e74c3c");c.font="bold 11px sans-serif";c.textAlign="center";c.fillStyle="#fff";c.fillText(P.cls+" Niv."+P.lv,P.x,P.y-82)}}]);
+L.sort((a,b)=>a[0]-b[0]).forEach(l=>l[1]());
+  drawMultiplayerPeers(c);
+if(!inC&&Z[cur].u){const g=c.createRadialGradient(P.x,P.y-20,60,P.x,P.y-20,270);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,.85)");c.fillStyle=g;c.fillRect(0,0,W,H)}
+dmgT.forEach(t=>{c.save();c.globalAlpha=Math.max(0,t.a);c.fillStyle=t.c;c.font="bold 18px sans-serif";c.textAlign="center";c.shadowColor="#000";c.shadowBlur=4;c.fillText(t.t,t.x,t.y);c.restore()})}
+function loop(){upd();draw();requestAnimationFrame(loop)}
+// ---------- monde
+function enter(z,x,y){cur=z;P.x=P.tx=x;P.y=P.ty=y;const d=Z[z];checkRespawns();
+if(!d.mo){d.mo=spawnZoneMobs(z)}
+if(!d.no){d.no=d.gen?[0,1,2,3].map(i=>({x:220+i*185,y:430-i%2*55,k:["Bois","Minerai","Fibre","Pierre"][(d.sd+i)%4],ok:1,rt:0})):[]}
+if(d.gen&&!NP["b_"+z])NP["b_"+z]={id:"b_"+z,n:"Intendant de zone",z,x:70,y:330,b:[70,70,330,330],c:"#5c4028",h:"#d4af37",l:["Plus de missions ici."],w:0,o:0,tx:70,ty:330,tx0:70,ty0:330};
+VZ[z]=1;if(z!="sanct"){S.z[z]=1;toast("📍 "+d.n)}checkAch();ui();renderZoneChat();saveGameAuto(false);}
+function click(e){const r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)*W/r.width,my=(e.clientY-r.top)*H/r.height;
+if(inC)return cclick(mx,my);
+const m=(Z[cur].mo||[]).find(m=>m.alive&&Math.abs(mx-m.x)<28&&my>m.y-50&&my<m.y+8);if(m)return fight(m);const nd=(Z[cur].no||[]).find(n=>n.ok&&Math.abs(mx-n.x)<24&&Math.abs(my-n.y)<24);if(nd)return gather(nd);
+const n=Object.values(NP).find(n=>n.z==cur&&Math.abs(mx-n.x)<22&&my>n.y-58&&my<n.y+8);if(n)return talk(n);
+const djHere = getDungeonAtZone(cur);
+if(djHere && Math.hypot(mx-djHere.entryX, my-djHere.entryY)<38)return enterDungeon(djHere.id);
+if(isDungeonRoomZone(cur) && DJ_RUN){
+  if(mx>=W-195 && mx<=W-15 && my>=14 && my<=58)return advanceDungeonRoom();
+  if(mx>=16 && mx<=146 && my>=H-42 && my<=H-14)return leaveDungeon(false);
+}
+if(cur=="village"){const s=ST.find(s=>mx>s.x-5&&mx<s.x+85&&my>s.y-5&&my<s.y+60);if(s)return hv(s.k);
+if(Math.hypot(mx-460,my-260)<40){P.hp=maxHp();toast("💧 Le puits te rend tous tes PV.");ui();return}}
+const x=Z[cur].x,hd=getHoverDir(cur);
+if(hd=="n"){P.tx=mx;P.ty=40}else if(hd=="s"){P.tx=mx;P.ty=H+10}else if(hd=="w"){P.tx=0;P.ty=my}else if(hd=="e"){P.tx=W+10;P.ty=my}
+else{P.tx=Math.max(8,Math.min(W-8,mx));P.ty=Math.max(x.n?10:58,Math.min(H-4,my))}}
+// ---------- fenêtres
+function win(h){$("wc").innerHTML=h;$("win").classList.remove("hidden")}
+function closeWin(){$("win").classList.add("hidden")}
+function dlg(n,t,b=[]){B=b.map(x=>x[1]);win(`<h3>${n.n}</h3><p>${t}</p>`+b.map((x,i)=>`<button onclick="B[${i}]()">${x[0]}</button> `).join(""))}
+function eld(){const n=NP.eldrin;
+if(tut==0)dlg(n,"Te voilà enfin éveillé. L’Ombre approche… <b>Clique sur le Mannequin</b> pour combattre. Déplace-toi sur les cases bleues, puis clique l’ennemi (case rouge) pour frapper (3 PA). Termine avec « Fin de tour ».");
+else if(tut==1){["coiffe","cape","epee"].forEach(i=>add(i));tut=2;dlg(n,"Bien joué ! Voici ta <b>Panoplie du Débutant</b>. Équipe la coiffe, la cape et l’arme dans ton 🎒 Inventaire, puis reviens me voir.",[["Ouvrir l’inventaire",invW]])}
+else{const e=P.eq;if(e.head&&e.cape&&e.weapon)dlg(n,"Tu as fière allure ! Je t’envoie sur l’<b>Île d’Aethelgard</b>.",[["Partir ⚓",()=>{tut=3;closeWin();enter("port",460,290)}]]);else dlg(n,"Tu n’as pas équipé toute ta panoplie. Ouvre ton inventaire !",[["Inventaire",invW]])}}
+function talk(n){if(n==NP.eldrin)return eld();
+const q=Q.find(q=>q.npc==n.id&&qs[q.id]!=2&&(!q.req||qs[q.req]==2));
+if(!q)return dlg(n,n.l[R(0,n.l.length-1)]);
+if(!qs[q.id])return dlg(n,`<b>${q.n}</b><br>${q.d}<br><span class=g>Récompense : ${q.xp} XP, ${q.g} Oryons${q.it?", "+IT[q.it].n:""}</span>`,[["Accepter",()=>{qs[q.id]=1;qp[q.id]=0;toast("📜 Quête : "+q.n);closeWin()}],["Plus tard",closeWin]]);
+const ok=prog(q)>=q.c;dlg(n,`<b>${q.n}</b> — ${Math.min(prog(q),q.c)}/${q.c}<br>${ok?"Parfait, tu as tout !":q.d}`,ok?[["Terminer la quête",()=>fin(q)]]:[["OK",closeWin]])}
+function fin(q){if(q.t=="bring")for(let i=0;i<q.c;i++)rem(q.k);const qxp=q.xp*6;gain(qxp,q.g);if(q.it)add(q.it);qs[q.id]=2;S.q++;toast("✅ "+q.n+" : +"+qxp+" XP, +"+q.g+" 🔮");checkAch();closeWin();ui();saveGameAuto(true)}
+function invW(){if(inC)return toast("Impossible en plein combat !");
+const e=P.eq;let h=`<h3>🎒 Inventaire <button onclick="junk()">♻️ Vendre ⚪🔵</button></h3><div class=row><div style="text-align:center"><canvas id=pv width=120 height=140></canvas><div>${P.cls} · Niv. ${P.lv}</div><div class=pv>PV ${P.hp}/${maxHp()}</div><div>⚔️ Dégâts ${dr()}</div><div style="color:#aaa;font-size:11px">(bonus d’équipement +${atk()})</div></div><div style="flex:1;min-width:240px"><h4>Équipé</h4>`;
+for(const k in SL)h+=`<div class=it><span><b>${SL[k]}</b> : ${e[k]?IT[e[k]].n+"<small>"+st(e[k])+"</small>":"—"}</span>${e[k]?`<button onclick="uneq('${k}')">Retirer</button>`:""}</div>`;
+[["Équipements",t=>SL[t]],["Consommables",t=>t=="cons"],["Ressources",t=>t=="res"]].forEach(g=>{const ids=Object.keys(P.inv).filter(i=>g[1](IT[i].t));if(!ids.length)return;h+=`<h4>${g[0]}</h4>`;ids.forEach(i=>{h+=`<div class=it><span>${IT[i].n} ×${P.inv[i]}<small>${st(i)}${IT[i].lv>P.lv?" 🔒Niv."+IT[i].lv:""}</small></span>${SL[IT[i].t]?`<button onclick="eqp('${i}')">Équiper</button>`:IT[i].t=="cons"?`<button onclick="use('${i}')">Utiliser</button>`:""}</div>`})});
+if(!Object.keys(P.inv).length)h+="<i>Sac vide…</i>";
+win(h+"</div></div>");const c=$("pv").getContext("2d");hero(c,60,125,P.cls,P.col,P.eq,0,"idle",1,1.4)}
+function eqp(i){if(P.lv<(IT[i].lv||1))return toast("Niveau "+IT[i].lv+" requis !");const t=IT[i].t,o=P.eq[t];if(o)add(o);P.eq[t]=i;rem(i);P.hp=Math.min(maxHp(),P.hp+(IT[i].hp||0));invW();ui()}
+function uneq(k){add(P.eq[k]);P.eq[k]=0;P.hp=Math.min(P.hp,maxHp());invW();ui()}
+function use(i){P.hp=Math.min(maxHp(),P.hp+IT[i].heal);rem(i);invW();ui()}
+function qW(){
+  const dn=Q.filter(q=>qs[q.id]==2).length;
+  const unlockedBy=(id)=>Q.filter(x=>x.req===id).map(x=>x.n);
+  let h=`<h3>📜 Journal de quêtes</h3><p><small>${dn} terminées sur ${Q.length} · Certaines quêtes débloquent d’autres quêtes ou demandent de terminer un donjon.</small></p>`;
+  Q.forEach(q=>{
+    const s=qs[q.id]||0;
+    const reqMet=!q.req||qs[q.req]==2;
+    const reqQ=q.req?Q.find(x=>x.id===q.req):null;
+    const nextNames=unlockedBy(q.id);
+    const statusTxt=s==2?"✅ Terminée":!reqMet?`🔒 Prérequis : « ${reqQ?reqQ.n:q.req} »`:s==1?`⏳ En cours (${Math.min(prog(q),q.c)}/${q.c})`:`❗ Disponible chez ${NP[q.npc]?NP[q.npc].n:q.npc}`;
+    const chainTxt=nextNames.length?`<br><small style="color:#85c1e9">➔ Mène à : ${nextNames.join(", ")}</small>`:"";
+    const djBtn=(q.t=="dungeon"&&s==1&&reqMet)?`<button onclick="closeWin();enterDungeon('${q.k}')">🏰 Donjon</button>`:"";
+    h+=`<div class=it style="opacity:${!reqMet&&s!=2?0.6:1}"><span><b>${q.n}</b> <small>(${statusTxt})</small><br><small>${q.d}</small>${chainTxt}</span><span style="text-align:right"><span class=g>${q.xp*6} XP · ${q.g} 🔮</span>${djBtn?`<br>${djBtn}`:""}</span></div>`;
+  });
+  win(h);
+}
+function qWold(){let h="<h3>📜 Quêtes</h3>";Q.forEach(q=>{const s=qs[q.id]||0;h+=`<div class=it><span><b>${q.n}</b><br><small>${s==2?"Terminée ✓":s==1?q.d+" ("+Math.min(prog(q),q.c)+"/"+q.c+")":q.req&&qs[q.req]!=2?"🔒 Termine d’abord « "+Q.find(x=>x.id==q.req).n+" »":"Disponible chez "+NP[q.npc].n}</small></span><span class=g>${q.xp} XP · ${q.g} 🔮</span></div>`});win(h)}
+let achTab = "all";
+function aW(tab){
+  if(tab) achTab = tab;
+  ensureZoneMobAchievements();
+  const doneGen = AC.filter((_,i)=>A[i]).length;
+  const doneDj = DJ_ACH.filter(a=>DJA_DONE[a.id]).length;
+  const doneZm = ZONE_MOB_ACH.filter(a=>ZMA_DONE[a.id]).length;
+  const totalDone = doneGen + doneDj + doneZm;
+  const totalAll = AC.length + DJ_ACH.length + ZONE_MOB_ACH.length;
+
+  let h = `<h3>🏆 Succès (${totalDone}/${totalAll})</h3>`;
+  h += `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">`;
+  h += `<button onclick="aW('all')" style="background:${achTab==='all'?'#b7950b':'#4a3b2c'}">Tous (${totalDone}/${totalAll})</button>`;
+  h += `<button onclick="aW('dj')" style="background:${achTab==='dj'?'#b7950b':'#4a3b2c'}">🏰 Donjons (${doneDj}/${DJ_ACH.length})</button>`;
+  h += `<button onclick="aW('zones')" style="background:${achTab==='zones'?'#b7950b':'#4a3b2c'}">⚔️ Mobs par zone (${doneZm}/${ZONE_MOB_ACH.length})</button>`;
+  h += `<button onclick="aW('gen')" style="background:${achTab==='gen'?'#b7950b':'#4a3b2c'}">⭐ Généraux (${doneGen}/${AC.length})</button>`;
+  h += `</div>`;
+
+  if(achTab === 'all' || achTab === 'dj'){
+    h += `<h4>🏰 Succès de Donjons</h4>`;
+    DJ_ACH.forEach(a=>{
+      const ok = !!DJA_DONE[a.id];
+      const cnt = DJ_CLEARED[a.dj] || 0;
+      h += `<div class=it><span>${ok?"✅":"⬜"} <b>${a.n}</b> <small>(${cnt} run${cnt>1?"s":""})</small><br><small>${a.d}</small></span><span class=g>${a.g} 🔮${a.x?" · "+a.x+" XP":""}</span></div>`;
+    });
+  }
+
+  if(achTab === 'all' || achTab === 'zones'){
+    h += `<h4>⚔️ Succès Mobs par zone</h4>`;
+    const listToShow = achTab === 'all' ? ZONE_MOB_ACH.slice(0, 30) : ZONE_MOB_ACH;
+    listToShow.forEach(a=>{
+      const ok = !!ZMA_DONE[a.id];
+      const curKills = a.mobs.reduce((sum, mk) => sum + (S.k[mk] || 0), 0);
+      h += `<div class=it><span>${ok?"✅":"⬜"} <b>${a.n}</b> <small>(${Math.min(curKills, a.reqCount)}/${a.reqCount})</small><br><small>${a.d}</small></span><span class=g>${a.g} 🔮${a.x?" · "+a.x+" XP":""}</span></div>`;
+    });
+    if(achTab === 'all' && ZONE_MOB_ACH.length > 30){
+      h += `<p><small>Affichage des 30 premières zones. Clique sur <b>⚔️ Mobs par zone</b> pour voir toutes les ${ZONE_MOB_ACH.length} zones.</small></p>`;
+    }
+  }
+
+  if(achTab === 'all' || achTab === 'gen'){
+    h += `<h4>⭐ Succès Généraux</h4>`;
+    AC.forEach((a,i)=>h+=`<div class=it><span>${A[i]?"✅":"⬜"} <b>${a.n}</b><br><small>${a.d}</small></span><span class=g>${a.g} 🔮${a.x?" · "+a.x+" XP":""}</span></div>`);
+  }
+
+  win(h);
+}
+function cmp(i){const t=IT[i],o=P.eq[t.t];if(!SL[t.t])return"";const a=(t.hp||0)-(o?IT[o].hp||0:0),b=(t.at||0)-(o?IT[o].at||0:0);return` <small style="color:${a+b>=0?"#2ecc71":"#e74c3c"}">(${a>=0?"+":""}${a} PV, ${b>=0?"+":""}${b} Atq)</small>`}
+function hv(k){hk=k;const h=HV[k],L=i=>IT[i].lv||1,all=Object.keys(IT).filter(i=>IT[i].s&&h.f(IT[i].t)).sort((a,b)=>L(a)-L(b)),nx=all.find(i=>L(i)>P.lv),sell=Object.keys(P.inv).filter(i=>h.f(IT[i].t));
+win(`<h3>🏪 ${h.n}</h3><p class=g>${P.gold} Oryons 🔮 · Niveau ${P.lv}</p><p><small>Prix du marché fluctuants (▲ cher, ▼ bon plan). ${nx?"🔒 Nouveaux objets au niveau "+L(nx)+".":"Tout est débloqué !"}</small></p><div class=row><div style="flex:1;min-width:250px"><h4>Acheter</h4>${all.map(i=>L(i)>P.lv?`<div class=it style="opacity:.4"><span>🔒 ${IT[i].n}<small> Niv.${L(i)}</small></span></div>`:`<div class=it><span>${IT[i].n}<small> Niv.${L(i)}${st(i)}</small>${cmp(i)}</span><button onclick="buy('${i}')">${mk(i)>1.04?"▲":mk(i)<.96?"▼":"•"} ${bp(i)} 🔮</button></div>`).join("")}</div><div style="flex:1;min-width:250px"><h4>Vendre</h4>${sell.length?sell.map(i=>`<div class=it><span>${IT[i].n} ×${P.inv[i]}</span><span><button onclick="sell('${i}')">+${sp(i)}</button> <button onclick="sellAll('${i}')">Tout</button></span></div>`).join(""):"<i>Rien à vendre ici.</i>"}</div></div>`)}
+function sellAll(i){P.gold+=sp(i)*P.inv[i];delete P.inv[i];S.tr++;checkAch();hv(hk);ui()}
+function hvOld(k){hk=k;const h=HV[k],buy=Object.keys(IT).filter(i=>IT[i].s&&h.f(IT[i].t)),sell=Object.keys(P.inv).filter(i=>h.f(IT[i].t));
+win(`<h3>${h.n}</h3><p class=g>Tes Oryons : ${P.gold} 🔮</p><div class=row><div style="flex:1;min-width:230px"><h4>Acheter</h4>${buy.map(i=>`<div class=it><span>${IT[i].n}<small>${st(i)}</small></span><button onclick="buy('${i}')">${bp(i)} 🔮</button></div>`).join("")}</div><div style="flex:1;min-width:230px"><h4>Vendre</h4>${sell.length?sell.map(i=>`<div class=it><span>${IT[i].n} ×${P.inv[i]}</span><button onclick="sell('${i}')">+${sp(i)} 🔮</button></div>`).join(""):"<i>Rien à vendre ici.</i>"}</div></div>`)}
+function buy(i){if(P.gold<bp(i))return toast("Pas assez d’Oryons !");P.gold-=bp(i);add(i);S.tr++;checkAch();hv(hk);ui()}
+function sell(i){P.gold+=sp(i);rem(i);S.tr++;checkAch();hv(hk);ui()}
+// ---------- combat
+function isCellOccupied(q,r,ignoreId=null){
+  if(P.gx==q&&P.gy==r)return true;
+  return ENEMIES.some(e=>e.alive&&e._cid!==ignoreId&&e.gx==q&&e.gy==r);
+}
+function fight(m){
+  if(inC||!m.alive)return;
+  const grp=getMobGroup(cur,m);
+  inC=1;W=700;H=400;cv.width=W;cv.height=H;cx.imageSmoothingEnabled=false;
+  $("gc").classList.add("combat-mode");
+  const slots=[[11,4],[12,2],[12,6],[10,3],[10,5]];
+  ENEMIES=grp.map((srcMob,idx)=>{
+    const spc=monSpec(srcMob.k), sl=slots[idx]||[11,4];
+    srcMob.hp=Math.max(srcMob.hp,spc.hp);
+    const e={
+      ...srcMob,
+      _src:srcMob,
+      _cid:idx+1,
+      gx:sl[0],
+      gy:sl[1],
+      ex:sl[0]*T+25,
+      ey:sl[1]*T+40,
+      pa:spc.pa||6,
+      pm:spc.pm||2,
+      maxPa:spc.pa||6,
+      maxPm:spc.pm||2,
+      hit:0
+    };
+    return e;
+  });
+  E=ENEMIES[0];
+  turn="p";P.gx=2;P.gy=4;P.x=P.gx*T+25;P.y=P.gy*T+40;P.face=1;P.pa=maxPa();P.pm=CL[P.cls].pm;
+  $("cb").classList.remove("hidden");
+  rollCombatChallenge();
+  if(ENEMIES.length>1)toast("⚔️ Combat de groupe : "+ENEMIES.length+" monstres !");
+  ui();
+}
+function cclick(mx,my){
+  if(turn!="p")return;const tx=mx/T|0,ty=my/T|0;
+  const target=ENEMIES.find(e=>e.alive&&e.gx==tx&&e.gy==ty);
+  if(target){
+    E=target;
+    const s=SP.find(x=>x.k==P.sp)||SP[0];
+    if(D(P.gx,P.gy,tx,ty)>CL[P.cls].r+s.r)return toast("Trop loin !");
+    if(P.pa<s.pa)return toast("Pas assez de PA !");
+    P.pa-=s.pa;P.atk=14;P.face=target.gx>=P.gx?1:0;
+    const cr=Math.random()*100<5+crit(),d=Math.round((R(18,28)+P.lv*2+atk())*CL[P.cls].dm*s.m*(cr?2:1)*pg());
+    if(ACTIVE_CHALL){
+      if(cr)ACTIVE_CHALL.didCrit=1;
+      ACTIVE_CHALL.lastPaCost=s.pa;
+    }
+    target.hp-=d;
+    if(ls())P.hp=Math.min(maxHp(),P.hp+Math.round(d*ls()/100));
+    target.hit=12;
+    dmgT.push({x:target.ex,y:target.ey-60,t:(cr?"💥 -":"-")+d,c:cr?"#f4d03f":"#e74c3c",a:1});
+    if(target.hp<=0){
+      target.alive=0;
+      if(target._src){target._src.alive=0;target._src.hp=0;target._src.rt=Date.now()+RESPAWN_MS}
+      toast("☠️ "+MON[target.k].n+" vaincu !");
+      const nextAlive=ENEMIES.find(x=>x.alive);
+      if(nextAlive)E=nextAlive;
+    }
+    ui();
+    if(ENEMIES.every(x=>!x.alive))winC();
+    return;
+  }
+  const d=D(P.gx,P.gy,tx,ty);
+  if(d>0&&d<=P.pm&&tx>=0&&tx<14&&ty>=0&&ty<8&&!isCellOccupied(tx,ty)){
+    P.pm-=d;P.gx=tx;P.gy=ty;P.face=(E&&E.alive?E.gx:7)>=tx?1:0;
+    if(ACTIVE_CHALL)ACTIVE_CHALL.spentPmInTurn=(ACTIVE_CHALL.spentPmInTurn||0)+d;
+    ui();
+  }
+}
+function heal(){if(!inC||turn!="p")return;if(P.pa<2)return toast("Pas assez de PA !");P.pa-=2;const h=(18+P.lv*2)*(P.cls=="Eniripsa"?2:1);P.hp=Math.min(maxHp(),P.hp+h);dmgT.push({x:P.x,y:P.y-60,t:"+"+h,c:"#2ecc71",a:1});ui()}
+function pot(){if(!inC||turn!="p")return;const i=Object.keys(P.inv).filter(k=>IT[k].t=="cons").sort((a,b)=>IT[b].heal-IT[a].heal)[0];if(!i)return toast("Aucune potion !");if(P.pa<1)return toast("Pas assez de PA !");P.pa--;P.hp=Math.min(maxHp(),P.hp+IT[i].heal);rem(i);if(ACTIVE_CHALL&&ACTIVE_CHALL.id=="sans_potion")failChallenge("potion utilisée");dmgT.push({x:P.x,y:P.y-60,t:"+"+IT[i].heal,c:"#2ecc71",a:1});ui()}
+function stepToward(m,gx,gy){
+  const opts=[[1,0],[-1,0],[0,1],[0,-1]];
+  let best=null,bestD=D(m.gx,m.gy,gx,gy);
+  for(const [ox,oy] of opts){
+    const nq=m.gx+ox, nr=m.gy+oy;
+    if(nq<0||nq>=14||nr<0||nr>=8)continue;
+    if(isCellOccupied(nq,nr,m._cid))continue;
+    const nd=D(nq,nr,gx,gy);
+    if(nd<bestD){bestD=nd;best=[nq,nr]}
+  }
+  if(best){m.gx=best[0];m.gy=best[1];return true}
+  return false;
+}
+function stepAway(m,gx,gy){
+  const opts=[[1,0],[-1,0],[0,1],[0,-1]];
+  let best=null,bestD=D(m.gx,m.gy,gx,gy);
+  for(const [ox,oy] of opts){
+    const nq=m.gx+ox, nr=m.gy+oy;
+    if(nq<0||nq>=14||nr<0||nr>=8)continue;
+    if(isCellOccupied(nq,nr,m._cid))continue;
+    const nd=D(nq,nr,gx,gy);
+    if(nd>bestD){bestD=nd;best=[nq,nr]}
+  }
+  if(best){m.gx=best[0];m.gy=best[1];return true}
+  return false;
+}
+function spendAllRemainingPm(m, isRanged){
+  while(m.pm>0){
+    const dist=D(m.gx,m.gy,P.gx,P.gy);
+    let moved=false;
+    if(isRanged){
+      if(dist<3)moved=stepAway(m,P.gx,P.gy);
+      else if(dist>5)moved=stepToward(m,P.gx,P.gy);
+      else moved=stepAway(m,P.gx,P.gy)||stepToward(m,P.gx,P.gy);
+    }else{
+      if(dist>2)moved=stepToward(m,P.gx,P.gy);
+      else moved=stepToward(m,P.gx,P.gy)||stepAway(m,P.gx,P.gy);
+    }
+    if(!moved)break;
+    m.pm--;
+  }
+}
+function runSingleEnemyAI(m){
+  const d=monSpec(m.k);
+  m.pa=d.pa||6; m.pm=d.pm||2;
+  const rk=Z[cur].risk?1.35:1;
+  // 1) IA Boss : lance le sort de soin (3 PA, portée 5) si un allié ou le boss est blessé
+  if(d.boss){
+    const injured=ENEMIES.filter(a=>a.alive&&a.hp<monSpec(a.k).hp*0.75).sort((a,b)=>(a.hp/monSpec(a.k).hp)-(b.hp/monSpec(b.k).hp));
+    const pat=injured[0]||(m.hp<d.hp*0.85?m:null);
+    if(pat&&m.pa>=3){
+      while(m.pm>0&&D(m.gx,m.gy,pat.gx,pat.gy)>MON_SP.heal.r){
+        if(!stepToward(m,pat.gx,pat.gy))break;
+        m.pm--;
+      }
+      if(D(m.gx,m.gy,pat.gx,pat.gy)<=MON_SP.heal.r&&m.pa>=3){
+        m.pa-=3;
+        const hAmt=Math.round(d.hp*0.18 + d.d*1.4);
+        const cap=monSpec(pat.k).hp;
+        const actual=Math.min(cap-pat.hp,hAmt);
+        pat.hp=Math.min(cap,pat.hp+hAmt);
+        pat.hit=8;
+        dmgT.push({x:pat.ex,y:pat.ey-65,t:"💚 +"+(actual>0?actual:hAmt),c:"#2ecc71",a:1});
+        toast("👑 "+d.n+" soigne "+MON[pat.k].n+" !");
+      }
+    }
+  }
+  // 2) Utilise tous les PM disponibles (2 PM) de façon tactique
+  const isRanged=d.role=="ranged";
+  spendAllRemainingPm(m, isRanged);
+  // 3) Utilise tous les PA possibles (6 PA) en enchaînant les sorts selon leur portée réelle
+  while(m.pa>=3){
+    const dist=D(m.gx,m.gy,P.gx,P.gy);
+    let sp=null;
+    if(d.boss&&dist<=MON_SP.rend.r&&m.pa>=5)sp=MON_SP.rend;
+    else if(isRanged&&dist<=MON_SP.bolt.r&&m.pa>=3)sp=MON_SP.bolt;
+    else if(dist<=MON_SP.slam.r&&m.pa>=4&&m.hp<d.hp*0.85)sp=MON_SP.slam;
+    else if(dist<=MON_SP.bite.r&&m.pa>=3)sp=MON_SP.bite;
+    else if(dist<=MON_SP.bolt.r&&m.pa>=3&&d.boss)sp=MON_SP.bolt;
+    if(!sp)break;
+    m.pa-=sp.pa;
+    const raw=Math.round((d.d*sp.m + R(-2,4))*rk);
+    P.hp=Math.max(0,P.hp-raw);
+    m.hit=10;
+    dmgT.push({x:P.x+(R(-14,14)),y:P.y-60,t:"-"+raw+" ("+sp.n.split(" ")[0]+")",c:"#e74c3c",a:1});
+    if(P.hp<=0)break;
+  }
+  // Si des PM n'ont pas été consommés (ex: cible hors de portée ou case libre), vide les PM restants
+  if(m.pm>0){
+    while(m.pm>0){
+      const ok=stepToward(m,P.gx,P.gy)||stepAway(m,P.gx,P.gy);
+      if(!ok)break;
+      m.pm--;
+    }
+  }
+}
+function endTurn(){
+  if(!inC||turn!="p")return;
+  if(ACTIVE_CHALL){
+    if(ACTIVE_CHALL.id==="nomade" && P.pm>0 && (ACTIVE_CHALL.spentPmInTurn||0)===0){
+      failChallenge("PM non utilisés");
+    }
+    if(ACTIVE_CHALL.id==="econome" && P.pa<2){
+      failChallenge("PA < 2 en fin de tour");
+    }
+    ACTIVE_CHALL.spentPmInTurn=0;
+  }
+  turn="e";curIdx=0;ui();
+  const active=ENEMIES.filter(e=>e.alive);
+  let step=0;
+  function nextMob(){
+    if(!inC)return;
+    while(step<active.length&&!active[step].alive)step++;
+    if(step>=active.length){
+      if(P.hp<=0)return lose();
+      turn="p";P.pa=maxPa();P.pm=CL[P.cls].pm;
+      ENEMIES.forEach(e=>{if(e.alive){e.pa=e.maxPa||6;e.pm=e.maxPm||2}});
+      ui();return;
+    }
+    const mob=active[step];
+    curIdx=ENEMIES.indexOf(mob);
+    E=mob;
+    runSingleEnemyAI(mob);
+    ui();
+    if(P.hp<=0){setTimeout(()=>lose(),450);return}
+    step++;
+    setTimeout(nextMob,520);
+  }
+  setTimeout(nextMob,450);
+}
+function endC(){ACTIVE_CHALL=null;inC=0;ENEMIES=[];curIdx=0;W=920;H=520;cv.width=W;cv.height=H;cx.imageSmoothingEnabled=false;$("gc").classList.remove("combat-mode");$("cb").classList.add("hidden");P.x=P.tx=140;P.y=P.ty=300;P.atk=0}
+function winC(){
+  const lastPa = ACTIVE_CHALL ? ACTIVE_CHALL.lastPaCost : 0;
+  const chRes = evaluateChallengeOnWin(lastPa);
+  ACTIVE_CHALL = null;
+  if(chRes.ok) toast(chRes.label);
+  const defeated=ENEMIES.length?ENEMIES:[E];
+  defeated.forEach(e=>{
+    const d=MON[e.k];
+    e.alive=0;
+    if(e._src){e._src.alive=0;e._src.rt=Date.now()+RESPAWN_MS}
+    S.kills++;S.k[e.k]=(S.k[e.k]||0)+1;
+    const rk=Z[cur].risk?1.5:1,ch=(d.s||1)>1;
+    gain(Math.round(d.xp*rk*6*chRes.xpMult),Math.round(d.g*rk*chRes.gMult));
+    const curDj = (DJ_RUN && DUNGEONS[DJ_RUN.djId]) || null;
+    if(d.boss && curDj){
+      rollDungeonBossDrop(e.k, curDj);
+    } else {
+      if(Z[cur].gen&&Math.random()<(ch?.75:.25)*rk){const it=genItem(Z[cur].tier,Z[cur].zl,ch?2:0);toast("🎁 "+it.n)}
+      d.dr.forEach(([i,ch])=>{if(Math.random()<ch*SV.d){add(i);toast("🎁 Butin : "+IT[i].n)}});
+    }
+    Q.forEach(q=>{if(qs[q.id]==1&&q.t=="kill"&&q.k==e.k){qp[q.id]=(qp[q.id]||0)+1;if(qp[q.id]==q.c)toast("📜 Quête prête : "+q.n)}});
+    if(e.k=="dummy")tut=Math.max(tut,1);
+  });
+  const finishedRoom = isDungeonRoomZone(cur) && DJ_RUN && areAllDungeonMobsDefeated(cur);
+  endC();
+  toast("⚔️ Victoire ! ("+defeated.length+" ennemi"+(defeated.length>1?"s":"")+" vaincu"+(defeated.length>1?"s":"")+")");
+  if(finishedRoom){
+    const dj = DUNGEONS[DJ_RUN.djId];
+    if(DJ_RUN.roomIdx + 1 < dj.rooms.length){
+      toast("🚪 Salle nettoyée ! Clique en haut à droite pour passer Salle "+(DJ_RUN.roomIdx+2)+"/"+dj.rooms.length+".");
+    } else {
+      toast("👑 Boss vaincu ! Clique en haut à droite pour valider le donjon !");
+    }
+  }
+  if(cur=="rift"&&Z.rift.mo.every(m=>!m.alive)){P.gr=(P.gr||1)+1;const it=genItem(8,Z.rift.zl,99);toast("🌀 Faille terminée ! Butin : "+it.n+" · prochaine : niv. "+P.gr)}
+  checkAch();ui();
+}
+function lose(){
+  const fMob=E||ENEMIES[0];
+  endC();
+  if(fMob){fMob.hp=MON[fMob.k].hp;if(fMob._src)fMob._src.hp=MON[fMob.k].hp}
+  P.hp=maxHp();P.gold=Math.floor(P.gold*.9);
+  toast("💀 Défaite… tu perds 10 % de tes Oryons.");
+  if(isDungeonRoomZone(cur)&&DJ_RUN){leaveDungeon(false)}else if(cur=="sanct")enter("sanct",120,260);else enter("village",460,360);
+}
+// ---------- interface
+function sel(k){const s=SP.find(x=>x.k==k);if(P.lv<s.lv)return toast("Niveau "+s.lv+" requis !");P.sp=k;ui()}
+function hud(){const m=maxHp(),xn=P.lv>=100?PX():xpn(P.lv),xv=P.lv>=100?P.px||0:P.xp,o=(c,v,t)=>`<div class=orb style="--c:${c}"><b>${v}</b><small>${t}</small></div>`;
+$("hud").innerHTML=`<div class=orbs>${o("#c0392b",P.hp,"PV / "+m)}${inC?o("#2980b9",P.pa,"PA")+o("#27ae60",P.pm,"PM"):o("#d4af37",P.gold,"Oryons")}</div><div class=mid><div class=nm>${P.cls} · Niv. ${P.lv} <span>${inC?"Arène tactique":Z[cur].n}</span></div><div class=xb><i style="width:${100*xv/xn}%"></i><em>${P.lv>=100?"Paragon "+(P.par||0)+" · ":"XP "}${Math.round(xv)}/${xn}</em></div><div class=st>⚔️ Dégâts ${dr()} · ❤️ ${m} PV · 🔮 ${P.gold}</div></div><div class=menu><button onclick="invW()">🎒<small>Sac</small></button><button onclick="qW()">📜<small>Quêtes</small></button><button onclick="aW()">🏆<small>Succès</small></button><button onclick="wmap()">🗺️<small>Carte</small></button><button onclick="forge()">⚒️<small>Forge</small></button><button onclick="djW()">🏰<small>Donjons</small></button><button onclick="saveW()">💾<small>Save</small></button><button onclick="returnToCharacterSelect()">👥<small>Persos</small></button><button onclick="srvW()">🌐<small>Serveurs</small></button><button onclick="mpW()">👥<small>Multi</small></button></div>`}
+function ui(){if(!P)return;hud();
+($("hudx")||{}).innerHTML=`<span><b>${P.cls}</b> Niv. ${P.lv} <span class=xp><i style="width:${100*P.xp/(80+P.lv*40)}%"></i></span></span><span class=pv>PV ${P.hp}/${maxHp()}</span><span class=g>${P.gold} Oryons 🔮</span><span>${inC?"Arène tactique ⚔️":Z[cur].n}</span><span><button onclick="invW()">🎒</button> <button onclick="qW()">📜</button> <button onclick="aW()">🏆</button></span>`;
+if(inC){const mh=maxHp();
+const aliveE=ENEMIES.filter(e=>e.alive);
+const eSummary=aliveE.map(e=>{const d=monSpec(e.k);return`<span style="color:${e===E?'#f4d03f':'#ddd'}">${d.boss?'👑':''}${d.n} (${Math.max(0,e.hp)}/${d.hp} PV · ${e.pa}PA/${e.pm}PM${d.boss?' · 💚Soin':''})</span>`}).join(" · ");
+$("cs").innerHTML=`<div class="d-ring" style="--dc:#c0392b"><b>${P.hp}</b><small>PV</small></div><div class="d-ring" style="--dc:#2980b9"><b>${P.pa}</b><small>PA/${maxPa()}</small></div><div class="d-ring" style="--dc:#27ae60"><b>${P.pm}</b><small>PM/${CL[P.cls].pm}</small></div><div class="d-hp"><div class="d-hp-top"><span>${P.cls}</span><span>${P.hp}/${mh}</span></div><div class="d-hp-bar"><i style="width:${Math.max(0,Math.min(100,100*P.hp/mh))}%"></i></div><div style="font-size:10px;margin-top:3px;line-height:1.25">${eSummary}</div>`+(ACTIVE_CHALL?`<div style="font-size:10px;margin-top:2px;color:${ACTIVE_CHALL.ok?'#f7dc6f':'#e74c3c'}">🎯 ${ACTIVE_CHALL.n} (+${ACTIVE_CHALL.xpPct}% XP) ${ACTIVE_CHALL.ok?'· Actif':'· Échoué'}</div>`:"")+`</div>`;
+$("sb").innerHTML=SP.map(s=>{const lk=P.lv<s.lv,act=P.sp==s.k;return`<button class="d-slot ${act?"active":""} ${lk?"locked":""}" title="${s.n} (${s.pa} PA${lk?", Niv. "+s.lv:""})" onclick="sel('${s.k}')"><span class="ico">${s.i}</span><span class="cost">${s.pa} PA</span>${lk?`<span class="ulv">${s.lv}</span>`:""}</button>`}).join("")+`<button class="d-slot" title="Soin (2 PA)" onclick="heal()"><span class="ico">✨</span><span class="cost">2 PA</span></button><button class="d-slot" title="Potion (1 PA)" onclick="pot()"><span class="ico">🧪</span><span class="cost">1 PA</span></button>`}
+}
+
+// ---------- SAUVEGARDE LOCALE AUTO + EXPORT / IMPORT (100% GRATUIT, SANS SERVEUR)
+const SAVE_PREFIX = "AETHELGARD_SAVE_V1_";
+let currentSrvName = "Aethelgard";
+let lastAutoSaveAt = 0;
+
+function getSaveKey(srvName){
+  return SAVE_PREFIX + (srvName || currentSrvName || "Aethelgard");
+}
+
+function serializeGameState(){
+  if(!P) return null;
+  ensureZoneMobAchievements();
+  const payload = {
+    v: 1,
+    savedAt: new Date().toISOString(),
+    srvName: currentSrvName,
+    P: { ...P, eq: { ...(P.eq || {}) }, inv: { ...(P.inv || {}) } },
+    cur,
+    tut,
+    S: { ...S, k: { ...(S.k || {}) }, z: { ...(S.z || {}) } },
+    qs: { ...qs },
+    qp: { ...qp },
+    A: { ...A },
+    DJA_DONE: { ...DJA_DONE },
+    ZMA_DONE: { ...ZMA_DONE },
+    DJ_CLEARED: { ...DJ_CLEARED },
+    VZ: { ...VZ },
+    customItems: {}
+  };
+  const invKeys = Object.keys(P.inv || {});
+  const eqKeys = Object.values(P.eq || {}).filter(Boolean);
+  [...new Set([...invKeys, ...eqKeys])].forEach(k => {
+    if(IT[k] && (k.startsWith("g") || ["ecorce_sylve","coeur_forge","perle_abyssale"].includes(k))){
+      payload.customItems[k] = { ...IT[k] };
+    }
+  });
+  return payload;
+}
+
+function encodeSaveCode(payload){
+  const jsonStr = JSON.stringify(payload);
+  const bytes = new TextEncoder().encode(jsonStr);
+  let bin = "";
+  for(let i=0; i<bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return "AETH1." + btoa(bin);
+}
+
+function decodeSaveCode(rawText){
+  const trimmed = (rawText || "").trim();
+  if(!trimmed) throw new Error("Code de sauvegarde vide.");
+  let jsonStr = "";
+  if(trimmed.startsWith("AETH1.")){
+    const b64 = trimmed.slice(6);
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for(let i=0; i<bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    jsonStr = new TextDecoder().decode(bytes);
+  } else {
+    jsonStr = trimmed;
+  }
+  const parsed = JSON.parse(jsonStr);
+  if(!parsed || !parsed.P || !parsed.P.cls) throw new Error("Format de sauvegarde invalide.");
+  return parsed;
+}
+
+function applyGameState(payload, silent=false){
+  if(!payload || !payload.P) return false;
+  if(payload.srvName && SRV[payload.srvName]){
+    currentSrvName = payload.srvName;
+    SV = SRV[currentSrvName];
+  }
+  if(payload.customItems){
+    for(const [k, obj] of Object.entries(payload.customItems)){
+      IT[k] = { ...obj };
+    }
+  }
+  P = {
+    ...payload.P,
+    eq: { head:0, cape:0, weapon:0, amulet:0, ...(payload.P.eq || {}) },
+    inv: { ...(payload.P.inv || {}) },
+    hp: payload.P.hp || 100,
+    pa: payload.P.pa || 6,
+    pm: payload.P.pm || 3,
+    sp: payload.P.sp || "hit",
+    atk: 0,
+    mv: 0
+  };
+  S = {
+    kills: 0, k: {}, q: 0, z: {}, tr: 0,
+    ...(payload.S || {}),
+    k: { ...((payload.S && payload.S.k) || {}) },
+    z: { ...((payload.S && payload.S.z) || {}) }
+  };
+  for(const k in qs) delete qs[k];
+  Object.assign(qs, payload.qs || {});
+  for(const k in qp) delete qp[k];
+  Object.assign(qp, payload.qp || {});
+  for(const k in A) delete A[k];
+  Object.assign(A, payload.A || {});
+  for(const k in DJA_DONE) delete DJA_DONE[k];
+  Object.assign(DJA_DONE, payload.DJA_DONE || {});
+  for(const k in ZMA_DONE) delete ZMA_DONE[k];
+  Object.assign(ZMA_DONE, payload.ZMA_DONE || {});
+  for(const k in DJ_CLEARED) delete DJ_CLEARED[k];
+  Object.assign(DJ_CLEARED, payload.DJ_CLEARED || {});
+  for(const k in VZ) delete VZ[k];
+  Object.assign(VZ, payload.VZ || {});
+
+  tut = typeof payload.tut === "number" ? payload.tut : 3;
+  initWorldGrid();
+  const targetZone = (payload.cur && Z[payload.cur] && !isDungeonRoomZone(payload.cur)) ? payload.cur : "village";
+  VZ[targetZone] = 1;
+  P.hp = Math.max(1, Math.min(maxHp(), P.hp));
+  if($("menu") && $("game")){
+    $("menu").classList.add("hidden");
+    $("game").classList.remove("hidden");
+  }
+  if(!cv){
+    cv=$("cv"); cx=cv.getContext("2d"); cx.imageSmoothingEnabled=false;
+    cv.onclick=click;
+    cv.onmousemove=e=>{const r=cv.getBoundingClientRect();mxHover=(e.clientX-r.left)*W/r.width;myHover=(e.clientY-r.top)*H/r.height;cv.style.cursor=getHoverDir(cur)?"pointer":"default"};
+    cv.onmouseleave=()=>{mxHover=null;myHover=null;cv.style.cursor="default"};
+  }
+  gameOn = 1;
+  enter(targetZone, P.x || 460, P.y || 260);
+  if(!silent) toast("💾 Sauvegarde chargée (" + P.cls + " Niv." + P.lv + ") !");
+  return true;
+}
+
+function saveGameAuto(force=false){
+  if(!P || !gameOn || inC) return false;
+  const now = Date.now();
+  if(!force && now - lastAutoSaveAt < 2500) return false;
+  try{
+    const payload = serializeGameState();
+    if(!payload) return false;
+    localStorage.setItem(getSaveKey(currentSrvName), JSON.stringify(payload));
+    localStorage.setItem(SAVE_PREFIX + "LAST_SRV", currentSrvName);
+    syncCurrentCharToAccount(force);
+    lastAutoSaveAt = now;
+    if(force) toast("💾 Partie sauvegardée localement !");
+    return true;
+  } catch(err){
+    return false;
+  }
+}
+
+function hasLocalSave(srvName){
+  try{
+    const raw = localStorage.getItem(getSaveKey(srvName || currentSrvName));
+    if(!raw) return null;
+    return JSON.parse(raw);
+  } catch(err){
+    return null;
+  }
+}
+
+function continueLocalSave(srvName){
+  const targetSrv = srvName || $("srv").value || currentSrvName;
+  const data = hasLocalSave(targetSrv);
+  if(!data) return toast("Aucune sauvegarde locale trouvée pour " + targetSrv + ".");
+  applyGameState(data);
+}
+
+function deleteLocalSave(srvName){
+  const targetSrv = srvName || currentSrvName;
+  localStorage.removeItem(getSaveKey(targetSrv));
+  toast("🗑️ Sauvegarde locale supprimée (" + targetSrv + ").");
+  if(!$("menu").classList.contains("hidden")) renderMenuSaveBox();
+  else saveW();
+}
+
+function copyExportSave(){
+  const payload = serializeGameState();
+  if(!payload) return;
+  const code = encodeSaveCode(payload);
+  const ta = $("saveCodeBox");
+  if(ta){ ta.value = code; ta.select(); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(()=>toast("📋 Code de sauvegarde copié !")).catch(()=>toast("📋 Code prêt dans la zone texte."));
+  } else {
+    toast("📋 Code prêt dans la zone texte.");
+  }
+}
+
+function downloadSaveJson(){
+  const payload = serializeGameState();
+  if(!payload) return;
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "aethelgard-" + (P.cls || "heros").toLowerCase() + "-niv" + (P.lv || 1) + ".json";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+  toast("⬇️ Fichier de sauvegarde JSON téléchargé !");
+}
+
+function importSaveFromBox(){
+  const ta = $("saveCodeBox");
+  if(!ta || !ta.value.trim()) return toast("Colle un code ou JSON de sauvegarde d’abord.");
+  try{
+    const parsed = decodeSaveCode(ta.value);
+    applyGameState(parsed);
+    saveGameAuto(true);
+  } catch(err){
+    toast("❌ Import impossible : " + err.message);
+  }
+}
+
+function importSaveFileInput(ev){
+  const file = ev && ev.target && ev.target.files && ev.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const parsed = decodeSaveCode(String(reader.result || ""));
+      applyGameState(parsed);
+      saveGameAuto(true);
+    } catch(err){
+      toast("❌ Fichier invalide : " + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+function saveW(){
+  if(inC) return toast("Sauvegarde impossible en plein combat !");
+  saveGameAuto(true);
+  const payload = serializeGameState();
+  const code = payload ? encodeSaveCode(payload) : "";
+  const dt = payload && payload.savedAt ? new Date(payload.savedAt).toLocaleString() : "Maintenant";
+  let h = `<h3>💾 Sauvegarde Locale (Gratuit · Sans serveur)</h3>`;
+  h += `<p><small>La sauvegarde automatique enregistre ta progression dans ton navigateur (<b>${currentSrvName}</b>) à chaque victoire, quête, succès ou changement de zone.<br>Dernière mise à jour : <span class="g">${dt}</span></small></p>`;
+  h += `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">`;
+  h += `<button onclick="saveGameAuto(true);saveW()">💾 Sauvegarder maintenant</button>`;
+  h += `<button onclick="copyExportSave()">📋 Exporter / Copier le code</button>`;
+  h += `<button onclick="downloadSaveJson()">⬇️ Télécharger .JSON</button>`;
+  h += `<button onclick="deleteLocalSave('${currentSrvName}')" style="background:#7b241c">🗑️ Effacer sauvegarde</button>`;
+  h += `</div>`;
+  h += `<label class="g">Code ou JSON d’export / import :</label>`;
+  h += `<textarea id="saveCodeBox" rows="4" style="width:100%;background:#120f0c;color:#f5e6c4;border:1px solid #8c7355;padding:6px;font-family:monospace;font-size:11px;margin:4px 0 8px">${code}</textarea>`;
+  h += `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">`;
+  h += `<button onclick="importSaveFromBox()">📥 Importer depuis le code</button>`;
+  h += `<label style="background:#5c4a3b;border:1px solid #d4af37;padding:5px 10px;cursor:pointer;font-weight:bold;font-size:12px">📂 Importer fichier .JSON <input type="file" accept=".json,.txt" onchange="importSaveFileInput(event)" style="display:none"></label>`;
+  h += `</div>`;
+  win(h);
+}
+
+function renderMenuSaveBox(){
+  const box = $("menuSaveBox");
+  if(!box) return;
+  const srvSel = ($("srv") && $("srv").value) || "Aethelgard";
+  const saveObj = hasLocalSave(srvSel);
+  if(saveObj && saveObj.P){
+    const when = saveObj.savedAt ? new Date(saveObj.savedAt).toLocaleString() : "";
+    box.innerHTML = `<div style="background:#1b1612;border:1px solid #d4af37;padding:8px;margin-bottom:10px;border-radius:4px">
+      <div style="font-size:12px"><b class="g">💾 Sauvegarde trouvée (${srvSel})</b> — ${saveObj.P.cls} Niv.${saveObj.P.lv} · ${saveObj.P.gold||0} 🔮</div>
+      <div style="font-size:10px;color:#bbb;margin:2px 0 6px">${when}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button onclick="continueLocalSave('${srvSel}')">▶ Continuer la partie</button>
+        <button onclick="deleteLocalSave('${srvSel}')" style="background:#7b241c;font-size:11px">🗑️ Supprimer</button>
+      </div>
+    </div>`;
+  } else {
+    box.innerHTML = `<div style="font-size:11px;color:#aaa;margin-bottom:8px">Aucune sauvegarde locale sur <b>${srvSel}</b>.</div>`;
+  }
+}
+
+
+// ---------- COMPTES LOCAUX (PSEUDO + MOT DE PASSE) & GESTION DES PERSONNAGES
+const ACC_DB_KEY = "AETHELGARD_ACCOUNTS_V1";
+const ACC_SESSION_KEY = "AETHELGARD_ACTIVE_ACC_V1";
+let authMode = "login";
+let ACTIVE_ACCOUNT = null; // { pseudo, passHash, chars: [ ... ] }
+let ACTIVE_CHAR_ID = null;
+
+function hashPassSimple(str){
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for(let i=0; i<str.length; i++){
+    const ch = str.charCodeAt(i);
+    h1 ^= ch; h1 = Math.imul(h1, 0x01000193);
+    h2 ^= (ch + i); h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return (h1 >>> 0).toString(16).padStart(8,"0") + (h2 >>> 0).toString(16).padStart(8,"0");
+}
+
+function loadAccountsDb(){
+  try{
+    const raw = localStorage.getItem(ACC_DB_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return (parsed && typeof parsed === "object") ? parsed : {};
+  } catch(e){
+    return {};
+  }
+}
+
+function saveAccountsDb(db){
+  try{
+    localStorage.setItem(ACC_DB_KEY, JSON.stringify(db));
+    return true;
+  } catch(e){
+    return false;
+  }
+}
+
+function persistActiveAccount(){
+  if(!ACTIVE_ACCOUNT) return;
+  const db = loadAccountsDb();
+  const key = ACTIVE_ACCOUNT.pseudo.toLowerCase();
+  db[key] = ACTIVE_ACCOUNT;
+  saveAccountsDb(db);
+}
+
+function setAuthMode(mode){
+  authMode = mode;
+  const isLogin = mode === "login";
+  if($("tabLoginBtn")) $("tabLoginBtn").style.background = isLogin ? "#b7950b" : "#4a3b2c";
+  if($("tabRegBtn")) $("tabRegBtn").style.background = !isLogin ? "#b7950b" : "#4a3b2c";
+  if($("accSubmitBtn")) $("accSubmitBtn").textContent = isLogin ? "SE CONNECTER" : "CRÉER LE COMPTE";
+  if($("accMsg")) $("accMsg").textContent = "";
+}
+
+function submitAuth(){
+  const pseudoRaw = ($("accPseudo") && $("accPseudo").value || "").trim();
+  const passRaw = ($("accPass") && $("accPass").value || "");
+  if(pseudoRaw.length < 2){
+    if($("accMsg")) $("accMsg").textContent = "Entre un pseudo d’au moins 2 caractères.";
+    return;
+  }
+  if(passRaw.length < 4){
+    if($("accMsg")) $("accMsg").textContent = "Entre un mot de passe d’au moins 4 caractères.";
+    return;
+  }
+  const db = loadAccountsDb();
+  const key = pseudoRaw.toLowerCase();
+  const pHash = hashPassSimple(passRaw);
+
+  if(authMode === "register"){
+    if(db[key]){
+      if($("accMsg")) $("accMsg").textContent = "Ce pseudo existe déjà. Passe sur Connexion.";
+      return;
+    }
+    const newAcc = {
+      pseudo: pseudoRaw,
+      passHash: pHash,
+      createdAt: new Date().toISOString(),
+      chars: []
+    };
+    db[key] = newAcc;
+    saveAccountsDb(db);
+    ACTIVE_ACCOUNT = newAcc;
+    ACTIVE_CHAR_ID = null;
+    localStorage.setItem(ACC_SESSION_KEY, key);
+    if($("accMsg")) $("accMsg").textContent = "";
+    refreshAccountUI();
+  } else {
+    const found = db[key];
+    if(!found){
+      if($("accMsg")) $("accMsg").textContent = "Compte introuvable. Clique sur « Créer un compte ».";
+      return;
+    }
+    if(found.passHash !== pHash){
+      if($("accMsg")) $("accMsg").textContent = "Mot de passe incorrect.";
+      return;
+    }
+    if(!Array.isArray(found.chars)) found.chars = [];
+    ACTIVE_ACCOUNT = found;
+    ACTIVE_CHAR_ID = null;
+    localStorage.setItem(ACC_SESSION_KEY, key);
+    if($("accMsg")) $("accMsg").textContent = "";
+    refreshAccountUI();
+  }
+}
+
+function logoutAccount(){
+  ACTIVE_ACCOUNT = null;
+  ACTIVE_CHAR_ID = null;
+  localStorage.removeItem(ACC_SESSION_KEY);
+  if($("accPass")) $("accPass").value = "";
+  refreshAccountUI();
+}
+
+function syncCurrentCharToAccount(force=false){
+  if(!ACTIVE_ACCOUNT || !P || !gameOn || inC) return;
+  const payload = serializeGameState();
+  if(!payload) return;
+  if(!ACTIVE_CHAR_ID){
+    ACTIVE_CHAR_ID = "ch_" + Date.now() + "_" + R(100,999);
+  }
+  const charRecord = {
+    id: ACTIVE_CHAR_ID,
+    name: P.name || (P.cls + " Niv." + P.lv),
+    srvName: currentSrvName,
+    cls: P.cls,
+    lv: P.lv,
+    gold: P.gold || 0,
+    zone: cur,
+    savedAt: new Date().toISOString(),
+    state: payload
+  };
+  if(!Array.isArray(ACTIVE_ACCOUNT.chars)) ACTIVE_ACCOUNT.chars = [];
+  const idx = ACTIVE_ACCOUNT.chars.findIndex(c => c.id === ACTIVE_CHAR_ID);
+  if(idx >= 0) ACTIVE_ACCOUNT.chars[idx] = charRecord;
+  else ACTIVE_ACCOUNT.chars.unshift(charRecord);
+  persistActiveAccount();
+}
+
+function playCharacter(charId){
+  if(!ACTIVE_ACCOUNT || !Array.isArray(ACTIVE_ACCOUNT.chars)) return;
+  const ch = ACTIVE_ACCOUNT.chars.find(c => c.id === charId);
+  if(!ch || !ch.state) return;
+  ACTIVE_CHAR_ID = ch.id;
+  const ok = applyGameState(ch.state, true);
+  if(ok){
+    if(ch.name && P && !P.name) P.name = ch.name;
+    toast("⚔️ Connexion avec " + (ch.name || P.cls) + " (Niv." + P.lv + ") !");
+  }
+}
+
+function deleteCharacter(charId){
+  if(!ACTIVE_ACCOUNT || !Array.isArray(ACTIVE_ACCOUNT.chars)) return;
+  const idx = ACTIVE_ACCOUNT.chars.findIndex(c => c.id === charId);
+  if(idx < 0) return;
+  const removed = ACTIVE_ACCOUNT.chars[idx];
+  ACTIVE_ACCOUNT.chars.splice(idx, 1);
+  if(ACTIVE_CHAR_ID === charId) ACTIVE_CHAR_ID = null;
+  persistActiveAccount();
+  toast("🗑️ Personnage « " + (removed.name || removed.cls) + " » supprimé.");
+  refreshAccountUI();
+}
+
+function renderCharacterList(){
+  const box = $("charListBox");
+  if(!box || !ACTIVE_ACCOUNT) return;
+  const chars = ACTIVE_ACCOUNT.chars || [];
+  let h = `<h4>🧙 Personnages de ${ACTIVE_ACCOUNT.pseudo} (${chars.length})</h4>`;
+  if(!chars.length){
+    h += `<div style="font-size:11px;color:#bbb;background:#14110e;border:1px dashed #5c4a3b;padding:8px;border-radius:4px">Aucun personnage créé pour le moment. Choisis un nom, un serveur et une classe ci-dessous pour créer ton premier personnage.</div>`;
+    box.innerHTML = h;
+    return;
+  }
+  chars.forEach(c => {
+    const dt = c.savedAt ? new Date(c.savedAt).toLocaleString() : "";
+    const zName = (Z[c.zone] && Z[c.zone].n) || c.zone || "Village";
+    h += `<div class=it style="background:#14110e;border-color:#6e5634;padding:7px 9px;margin:5px 0">`;
+    h += `<div>`;
+    h += `<b class="g">${c.name || c.cls}</b> <small>· ${c.cls} · Niv. ${c.lv} · ${c.srvName || "Aethelgard"}</small><br>`;
+    h += `<small style="color:#ccc">💰 ${c.gold || 0} 🔮 · 📍 ${zName}</small>` + (dt ? `<br><small style="color:#888">${dt}</small>` : "");
+    h += `</div>`;
+    h += `<div style="display:flex;gap:5px;flex-wrap:wrap">`;
+    h += `<button onclick="playCharacter('${c.id}')" style="background:#2e7d32">▶ Jouer</button>`;
+    h += `<button onclick="deleteCharacter('${c.id}')" style="background:#7b241c">🗑️ Supprimer</button>`;
+    h += `</div>`;
+    h += `</div>`;
+  });
+  box.innerHTML = h;
+}
+
+function refreshAccountUI(){
+  const authP = $("authPanel");
+  const sessP = $("accountSessionPanel");
+  if(ACTIVE_ACCOUNT){
+    if(authP) authP.classList.add("hidden");
+    if(sessP) sessP.classList.remove("hidden");
+    if($("activePseudoLabel")) $("activePseudoLabel").textContent = ACTIVE_ACCOUNT.pseudo;
+    renderCharacterList();
+    renderMenuSaveBox();
+  } else {
+    if(authP) authP.classList.remove("hidden");
+    if(sessP) sessP.classList.add("hidden");
+  }
+}
+
+function returnToCharacterSelect(){
+  if(inC) return toast("Impossible en plein combat !");
+  syncCurrentCharToAccount(true);
+  saveGameAuto(true);
+  gameOn = 0;
+  closeWin();
+  if($("game")) $("game").classList.add("hidden");
+  if($("menu")) $("menu").classList.remove("hidden");
+  refreshAccountUI();
+}
+
+
+// ---------- MODULE SERVEURS & CHIFFREMENT EN TEMPS RÉEL (SANS SERVEUR EXTERNE)
+// Chaque serveur possède sa propre économie (prix, drops, XP/Or), sa propre fluctuation de marché
+// et un état compressé/chiffré en temps réel pour alléger la mémoire et l'export.
+const SERVER_LIVE_STATE = {};
+
+function ensureServerLiveState(srvName){
+  const name = srvName || currentSrvName || "Aethelgard";
+  if(!SERVER_LIVE_STATE[name]){
+    const mkMap = {};
+    for(const k in IT) mkMap[k] = 1;
+    SERVER_LIVE_STATE[name] = {
+      name,
+      econ: SRV[name] || SRV.Aethelgard,
+      market: mkMap,
+      tickCount: 0,
+      lastPacket: "",
+      lastPacketBytes: 0,
+      rawBytes: 0
+    };
+  }
+  return SERVER_LIVE_STATE[name];
+}
+
+// Clé légère dérivée du nom de serveur pour le chiffrement XOR + base64
+function deriveServerCipherKey(srvName){
+  const seed = "AETH_SRV_" + (srvName || "Aethelgard") + "_2026";
+  const key = [];
+  for(let i=0; i<24; i++){
+    const c1 = seed.charCodeAt(i % seed.length);
+    const c2 = seed.charCodeAt((i * 7 + 3) % seed.length);
+    key.push(((c1 ^ (c2 + i * 13)) & 0xff) || 0x5a);
+  }
+  return key;
+}
+
+// Chiffrement/déchiffrement réversible léger en temps réel (XOR + Base64 compact)
+function cipherRealtimePayload(jsonStr, srvName){
+  const key = deriveServerCipherKey(srvName);
+  const bytes = new TextEncoder().encode(jsonStr);
+  const out = new Uint8Array(bytes.length);
+  for(let i=0; i<bytes.length; i++){
+    out[i] = bytes[i] ^ key[i % key.length];
+  }
+  let bin = "";
+  for(let i=0; i<out.length; i++) bin += String.fromCharCode(out[i]);
+  return "ENC1." + btoa(bin);
+}
+
+function decipherRealtimePayload(cipherText, srvName){
+  const raw = (cipherText || "").trim();
+  if(!raw.startsWith("ENC1.")) return null;
+  const b64 = raw.slice(5);
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for(let i=0; i<bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const key = deriveServerCipherKey(srvName);
+  const plain = new Uint8Array(bytes.length);
+  for(let i=0; i<bytes.length; i++){
+    plain[i] = bytes[i] ^ key[i % key.length];
+  }
+  return new TextDecoder().decode(plain);
+}
+
+// Snapshot allégé en temps réel (uniquement les champs essentiels du personnage et du serveur)
+function buildLightweightRealtimeSnapshot(){
+  if(!P) return null;
+  const srvState = ensureServerLiveState(currentSrvName);
+  const compactInv = {};
+  for(const [k, v] of Object.entries(P.inv || {})){
+    if(v > 0) compactInv[k] = v;
+  }
+  const activeQuests = {};
+  for(const [k, v] of Object.entries(qs || {})){
+    if(v > 0) activeQuests[k] = v;
+  }
+  const snap = {
+    s: currentSrvName,
+    n: P.name || P.cls,
+    c: P.cls,
+    col: P.col,
+    l: P.lv,
+    x: Math.round(P.xp || 0),
+    g: Math.round(P.gold || 0),
+    hp: Math.round(P.hp || 1),
+    z: cur,
+    eq: P.eq || {},
+    inv: compactInv,
+    q: activeQuests,
+    k: S.kills || 0,
+    t: Date.now()
+  };
+  const jsonStr = JSON.stringify(snap);
+  const enc = cipherRealtimePayload(jsonStr, currentSrvName);
+  srvState.tickCount++;
+  srvState.rawBytes = new TextEncoder().encode(jsonStr).length;
+  srvState.lastPacketBytes = new TextEncoder().encode(enc).length;
+  srvState.lastPacket = enc;
+  return { snap, enc, rawBytes: srvState.rawBytes, encBytes: srvState.lastPacketBytes };
+}
+
+function syncRealtimeEncryptedState(){
+  if(!P || !gameOn) return;
+  const pkt = buildLightweightRealtimeSnapshot();
+  if(!pkt) return;
+  try{
+    localStorage.setItem("AETHELGARD_RT_ENC_" + currentSrvName, pkt.enc);
+  } catch(e){}
+}
+
+function srvW(){
+  if(inC) return toast("Impossible en plein combat !");
+  const pkt = buildLightweightRealtimeSnapshot();
+  const sObj = ensureServerLiveState(currentSrvName);
+  let h = `<h3>🌐 Serveurs, Économies & Flux Chiffré Temps Réel</h3>`;
+  h += `<p><small>Chaque serveur applique ses propres règles économiques et de progression. L’état courant est chiffré en continu pour rester léger.</small></p>`;
+  Object.keys(SRV).forEach(sName => {
+    const cfg = SRV[sName];
+    const active = sName === currentSrvName;
+    h += `<div class=it style="border-color:${active?'#f4d03f':'#5c4a3b'};background:${active?'#221b14':'#15120f'}">`;
+    h += `<div><b class="g">${sName}</b> ${active ? '<span style="color:#2ecc71">● Connecté</span>' : ''}<br><small>${cfg.t}</small></div>`;
+    h += active ? `<button disabled style="opacity:.6">Actif</button>` : `<button onclick="switchServerLive('${sName}')">Basculer</button>`;
+    h += `</div>`;
+  });
+  if(pkt){
+    h += `<h4>🔐 Flux Chiffré Temps Réel (${currentSrvName})</h4>`;
+    h += `<p><small>Paquet #${sObj.tickCount} · Taille brute : <b>${pkt.rawBytes} o</b> · Chiffré : <b style="color:#2ecc71">${pkt.encBytes} o</b></small></p>`;
+    h += `<textarea readonly rows="2" style="width:100%;background:#120f0c;color:#85c1e9;border:1px solid #5c4a3b;padding:6px;font-family:monospace;font-size:10px">${pkt.enc}</textarea>`;
+  }
+  win(h);
+}
+
+function switchServerLive(targetSrv){
+  if(!SRV[targetSrv] || targetSrv === currentSrvName) return;
+  saveGameAuto(true);
+  currentSrvName = targetSrv;
+  SV = SRV[targetSrv];
+  ensureServerLiveState(targetSrv);
+  if($("srv")) $("srv").value = targetSrv;
+  if(P){
+    P.hp = Math.min(maxHp(), P.hp || maxHp());
+    saveGameAuto(true);
+  }
+  syncRealtimeEncryptedState();
+  initRealtimeMultiplayer();
+  toast("🌐 Serveur changé : " + targetSrv);
+  ui();
+  srvW();
+}
+
+
+// ---------- MODULE MULTIJOUEUR TEMPS RÉEL (BROADCAST + LOCAL BRIDGE + WEBSOCKET OPTIONNEL)
+// Permet aux joueurs connectés sur le même serveur et la même zone de se voir se déplacer en temps réel,
+// avec paquets chiffrés légers et rendu sprite des autres joueurs sur le canvas.
+const MP_STATE = {
+  enabled: true,
+  clientId: "plr_" + Math.random().toString(36).slice(2, 9),
+  channel: null,
+  ws: null,
+  wsUrl: "",
+  wsStatus: "Local / Onglets",
+  peers: {}, // peerId -> { id, srv, z, x, y, face, mv, cls, col, name, lv, hp, maxHp, inC, atk, seenAt, pktBytes, chatTxt, chatUntil }
+  chatHistory: [], // { id, srv, z, senderId, name, cls, col, text, ts }
+  seenChatIds: {},
+  myBubble: null, // { text, until }
+  chatCollapsed: false,
+  lastSentAt: 0,
+  totalRxPackets: 0,
+  totalTxPackets: 0
+};
+
+function getMpChannelName(srvName){
+  return "AETHELGARD_MP_LIVE_" + (srvName || currentSrvName || "Aethelgard");
+}
+
+function buildPeerEncryptedFrame(){
+  if(!P || !gameOn) return null;
+  const lightFrame = {
+    id: MP_STATE.clientId,
+    srv: currentSrvName,
+    z: cur,
+    x: Math.round(P.x || 100),
+    y: Math.round(P.y || 230),
+    face: P.face ? 1 : 0,
+    mv: P.mv ? 1 : 0,
+    atk: P.atk ? 1 : 0,
+    inC: inC ? 1 : 0,
+    cls: P.cls,
+    col: P.col,
+    name: P.name || P.cls,
+    lv: P.lv || 1,
+    hp: Math.round(P.hp || 1),
+    mhp: Math.round(maxHp() || 1),
+    ts: Date.now()
+  };
+  const jsonStr = JSON.stringify(lightFrame);
+  const enc = cipherRealtimePayload(jsonStr, currentSrvName);
+  return { lightFrame, enc, bytes: new TextEncoder().encode(enc).length };
+}
+
+function ingestPeerEncryptedFrame(encText, srvHint){
+  if(!MP_STATE.enabled || !encText || typeof encText !== "string") return;
+  const targetSrv = srvHint || currentSrvName || "Aethelgard";
+  try{
+    const plain = decipherRealtimePayload(encText, targetSrv);
+    if(!plain) return;
+    const data = JSON.parse(plain);
+    if(!data || !data.id || data.id === MP_STATE.clientId) return;
+    if(data.srv && data.srv !== currentSrvName) return;
+    MP_STATE.peers[data.id] = {
+      ...data,
+      seenAt: Date.now(),
+      pktBytes: new TextEncoder().encode(encText).length
+    };
+    MP_STATE.totalRxPackets++;
+  } catch(e){}
+}
+
+function broadcastRealtimePeer(force=false){
+  if(!MP_STATE.enabled || !P || !gameOn) return;
+  const now = Date.now();
+  if(!force && now - MP_STATE.lastSentAt < 65) return;
+  MP_STATE.lastSentAt = now;
+  const frame = buildPeerEncryptedFrame();
+  if(!frame) return;
+  MP_STATE.totalTxPackets++;
+
+  const envelope = {
+    type: "AETH_PEER_ENC",
+    srv: currentSrvName,
+    enc: frame.enc,
+    ts: now
+  };
+
+  try{
+    if(MP_STATE.channel){
+      MP_STATE.channel.postMessage(envelope);
+    }
+  } catch(e){}
+
+  // Pont localStorage pour compatibilité multi-fenêtres même sans BroadcastChannel
+  try{
+    localStorage.setItem("AETH_MP_PULSE_" + currentSrvName, JSON.stringify({
+      id: MP_STATE.clientId,
+      enc: frame.enc,
+      ts: now
+    }));
+  } catch(e){}
+
+  // Relais WebSocket optionnel si connecté
+  try{
+    if(MP_STATE.ws && MP_STATE.ws.readyState === WebSocket.OPEN){
+      MP_STATE.ws.send(JSON.stringify(envelope));
+    }
+  } catch(e){}
+}
+
+
+// ---------- TCHAT RAPIDE DE ZONE (CHIFFRÉ PAR SERVEUR + BULLE AU-DESSUS DU PERSONNAGE)
+function escapeHtmlChat(str){
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function toggleZoneChat(){
+  MP_STATE.chatCollapsed = !MP_STATE.chatCollapsed;
+  const body = $("zcBody");
+  const btn = $("zcToggleBtn");
+  if(body) body.classList.toggle("hidden", MP_STATE.chatCollapsed);
+  if(btn) btn.textContent = MP_STATE.chatCollapsed ? "▸ Ouvrir" : "▾ Réduire";
+}
+
+function clearZoneChat(){
+  MP_STATE.chatHistory = MP_STATE.chatHistory.filter(m => m.z !== cur || m.srv !== currentSrvName);
+  renderZoneChat();
+}
+
+function renderZoneChat(){
+  const log = $("zcLog");
+  const zLbl = $("zcZoneLabel");
+  const cLbl = $("zcCountLabel");
+  if(zLbl) zLbl.textContent = (Z[cur] && Z[cur].n) || cur;
+  const peersCount = getZonePeers(cur).length + 1;
+  if(cLbl) cLbl.textContent = `(${peersCount} joueur${peersCount > 1 ? "s" : ""} ici)`;
+  if(!log) return;
+
+  const msgs = MP_STATE.chatHistory.filter(m => m.srv === currentSrvName && m.z === cur).slice(-40);
+  if(!msgs.length){
+    log.innerHTML = `<div style="color:#888;font-style:italic">Aucun message dans cette zone. Dis bonjour aux joueurs présents sur la map !</div>`;
+    return;
+  }
+  log.innerHTML = msgs.map(m => {
+    const dt = new Date(m.ts);
+    const hh = String(dt.getHours()).padStart(2, "0");
+    const mm = String(dt.getMinutes()).padStart(2, "0");
+    const isMe = m.senderId === MP_STATE.clientId;
+    const nameCol = isMe ? "#f7dc6f" : "#85c1e9";
+    return `<div><span style="color:#777">[${hh}:${mm}]</span> <b style="color:${nameCol}">${escapeHtmlChat(m.name)}</b> <small style="color:#999">(${escapeHtmlChat(m.cls)})</small> : <span>${escapeHtmlChat(m.text)}</span></div>`;
+  }).join("");
+  log.scrollTop = log.scrollHeight;
+}
+
+function ingestZoneChatEncrypted(encText, srvHint){
+  if(!MP_STATE.enabled || !encText || typeof encText !== "string") return;
+  const targetSrv = srvHint || currentSrvName || "Aethelgard";
+  try{
+    const plain = decipherRealtimePayload(encText, targetSrv);
+    if(!plain) return;
+    const msg = JSON.parse(plain);
+    if(!msg || !msg.mid || !msg.text) return;
+    if(MP_STATE.seenChatIds[msg.mid]) return;
+    if(msg.srv && msg.srv !== currentSrvName) return;
+    MP_STATE.seenChatIds[msg.mid] = 1;
+
+    const cleanTxt = String(msg.text).trim().slice(0, 140);
+    if(!cleanTxt) return;
+
+    MP_STATE.chatHistory.push({
+      mid: msg.mid,
+      srv: targetSrv,
+      z: msg.z,
+      senderId: msg.senderId,
+      name: msg.name || msg.cls || "Joueur",
+      cls: msg.cls || "Iop",
+      text: cleanTxt,
+      ts: msg.ts || Date.now()
+    });
+    if(MP_STATE.chatHistory.length > 150) MP_STATE.chatHistory.shift();
+
+    // Affiche une bulle au-dessus du joueur s'il est dans la même zone
+    if(msg.senderId === MP_STATE.clientId){
+      MP_STATE.myBubble = { text: cleanTxt, until: Date.now() + 4800 };
+    } else if(MP_STATE.peers[msg.senderId]){
+      MP_STATE.peers[msg.senderId].chatTxt = cleanTxt;
+      MP_STATE.peers[msg.senderId].chatUntil = Date.now() + 4800;
+    }
+
+    if(msg.z === cur){
+      renderZoneChat();
+      if(msg.senderId !== MP_STATE.clientId && MP_STATE.chatCollapsed){
+        toast("💬 " + (msg.name || msg.cls) + " : " + cleanTxt);
+      }
+    }
+  } catch(e){}
+}
+
+function sendZoneChatMessage(rawText){
+  if(!P || !gameOn) return;
+  const clean = String(rawText || "").trim().slice(0, 140);
+  if(!clean) return;
+  const mid = MP_STATE.clientId + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+  const payloadObj = {
+    mid,
+    srv: currentSrvName,
+    z: cur,
+    senderId: MP_STATE.clientId,
+    name: P.name || P.cls,
+    cls: P.cls,
+    text: clean,
+    ts: Date.now()
+  };
+  const enc = cipherRealtimePayload(JSON.stringify(payloadObj), currentSrvName);
+  const envelope = {
+    type: "AETH_ZONE_CHAT",
+    srv: currentSrvName,
+    enc,
+    ts: payloadObj.ts
+  };
+
+  // Traitement local immédiat
+  ingestZoneChatEncrypted(enc, currentSrvName);
+
+  // Diffusion aux autres onglets / fenêtres
+  try{
+    if(MP_STATE.channel) MP_STATE.channel.postMessage(envelope);
+  } catch(e){}
+
+  // Diffusion via localStorage bridge
+  try{
+    localStorage.setItem("AETH_MP_CHAT_" + currentSrvName, JSON.stringify({
+      mid,
+      enc,
+      ts: payloadObj.ts
+    }));
+  } catch(e){}
+
+  // Diffusion via relais WebSocket optionnel
+  try{
+    if(MP_STATE.ws && MP_STATE.ws.readyState === WebSocket.OPEN){
+      MP_STATE.ws.send(JSON.stringify(envelope));
+    }
+  } catch(e){}
+}
+
+function sendQuickChat(txt){
+  sendZoneChatMessage(txt);
+}
+
+function sendZoneChatFromInput(){
+  const inp = $("zcInput");
+  if(!inp) return;
+  const val = inp.value;
+  inp.value = "";
+  sendZoneChatMessage(val);
+}
+
+function initRealtimeMultiplayer(){
+  if(MP_STATE.channel){
+    try{ MP_STATE.channel.close(); } catch(e){}
+    MP_STATE.channel = null;
+  }
+  if(typeof BroadcastChannel !== "undefined"){
+    try{
+      MP_STATE.channel = new BroadcastChannel(getMpChannelName(currentSrvName));
+      MP_STATE.channel.onmessage = ev => {
+        const msg = ev && ev.data;
+        if(msg && msg.type === "AETH_PEER_ENC" && msg.enc){
+          ingestPeerEncryptedFrame(msg.enc, msg.srv);
+        } else if(msg && msg.type === "AETH_ZONE_CHAT" && msg.enc){
+          ingestZoneChatEncrypted(msg.enc, msg.srv);
+        }
+      };
+    } catch(e){}
+  }
+  broadcastRealtimePeer(true);
+}
+
+window.addEventListener("storage", ev => {
+  if(!ev || !ev.key || !ev.newValue) return;
+  const prefix = "AETH_MP_PULSE_";
+  const chatPrefix = "AETH_MP_CHAT_";
+  if(ev.key.startsWith(prefix)){
+    const srvName = ev.key.slice(prefix.length);
+    if(srvName === currentSrvName){
+      try{
+        const obj = JSON.parse(ev.newValue);
+        if(obj && obj.id !== MP_STATE.clientId && obj.enc){
+          ingestPeerEncryptedFrame(obj.enc, srvName);
+        }
+      } catch(e){}
+    }
+  } else if(ev.key.startsWith(chatPrefix)){
+    const srvName = ev.key.slice(chatPrefix.length);
+    if(srvName === currentSrvName){
+      try{
+        const obj = JSON.parse(ev.newValue);
+        if(obj && obj.enc){
+          ingestZoneChatEncrypted(obj.enc, srvName);
+        }
+      } catch(e){}
+    }
+  }
+});
+
+window.addEventListener("beforeunload", () => {
+  if(!P || !gameOn) return;
+  try{
+    const bye = {
+      type: "AETH_PEER_LEAVE",
+      id: MP_STATE.clientId,
+      srv: currentSrvName
+    };
+    if(MP_STATE.channel) MP_STATE.channel.postMessage(bye);
+    if(MP_STATE.ws && MP_STATE.ws.readyState === WebSocket.OPEN) MP_STATE.ws.send(JSON.stringify(bye));
+  } catch(e){}
+});
+
+function connectMultiplayerRelay(customUrl){
+  const url = (customUrl || ($("mpWsInput") && $("mpWsInput").value) || "").trim();
+  if(MP_STATE.ws){
+    try{ MP_STATE.ws.close(); } catch(e){}
+    MP_STATE.ws = null;
+  }
+  if(!url){
+    MP_STATE.wsUrl = "";
+    MP_STATE.wsStatus = "Local / Onglets";
+    toast("🌐 Mode Multijoueur Local / Multi-onglets actif.");
+    mpW();
+    return;
+  }
+  try{
+    MP_STATE.wsUrl = url;
+    MP_STATE.wsStatus = "Connexion...";
+    const socket = new WebSocket(url);
+    MP_STATE.ws = socket;
+    socket.onopen = () => {
+      MP_STATE.wsStatus = "Connecté (WebSocket)";
+      toast("🟢 Relais multijoueur connecté : " + url);
+      broadcastRealtimePeer(true);
+      if(!$("win").classList.contains("hidden")) mpW();
+    };
+    socket.onmessage = ev => {
+      try{
+        const raw = typeof ev.data === "string" ? ev.data : "";
+        const msg = JSON.parse(raw);
+        if(msg && msg.type === "AETH_PEER_LEAVE" && msg.id){
+          delete MP_STATE.peers[msg.id];
+          return;
+        }
+        if(msg && msg.type === "AETH_PEER_ENC" && msg.enc){
+          ingestPeerEncryptedFrame(msg.enc, msg.srv);
+        } else if(msg && msg.type === "AETH_ZONE_CHAT" && msg.enc){
+          ingestZoneChatEncrypted(msg.enc, msg.srv);
+        }
+      } catch(e){}
+    };
+    socket.onclose = () => {
+      MP_STATE.wsStatus = "Déconnecté (repli local)";
+      if(!$("win").classList.contains("hidden")) mpW();
+    };
+    socket.onerror = () => {
+      MP_STATE.wsStatus = "Erreur relais (repli local)";
+    };
+    mpW();
+  } catch(err){
+    MP_STATE.wsStatus = "URL invalide";
+    toast("❌ URL WebSocket invalide.");
+  }
+}
+
+function pruneStalePeers(){
+  const now = Date.now();
+  for(const pid of Object.keys(MP_STATE.peers)){
+    const p = MP_STATE.peers[pid];
+    if(!p || (now - (p.seenAt || 0)) > 6500){
+      delete MP_STATE.peers[pid];
+    }
+  }
+}
+
+function getZonePeers(zoneId){
+  pruneStalePeers();
+  const zTarget = zoneId || cur;
+  return Object.values(MP_STATE.peers).filter(p => p.z === zTarget && (!p.srv || p.srv === currentSrvName));
+}
+
+function drawMultiplayerPeers(c){
+  if(!MP_STATE.enabled || !P || !gameOn) return;
+  const peersHere = getZonePeers(cur);
+  peersHere.forEach(peer => {
+    const px = peer.x;
+    const py = peer.y;
+    const pCls = CL[peer.cls] ? peer.cls : "Iop";
+    const pCol = peer.col || CL[pCls].c || "#5dade2";
+    const pEq = {};
+    const animTick = peer.atk ? 8 : (peer.mv ? tick : Math.floor(tick * 0.5));
+    const animState = peer.atk ? "atk" : (peer.mv ? "walk" : "idle");
+    const scale = inC ? 1.05 : 0.96;
+
+    // Légère teinte bleutée/dorée pour distinguer les autres joueurs connectés
+    c.save();
+    hero(c, px, py, pCls, pCol, pEq, animTick, animState, peer.face ? 1 : 0, scale);
+    c.font = "bold 11px sans-serif";
+    c.textAlign = "center";
+    c.fillStyle = "#85c1e9";
+    c.shadowColor = "#000";
+    c.shadowBlur = 3;
+    const tag = (peer.name || pCls) + " · Niv." + (peer.lv || 1) + (peer.inC ? " ⚔️" : "");
+    c.fillText(tag, px, py - 66);
+    if(peer.mhp > 0){
+      c.fillStyle = "rgba(0,0,0,0.7)";
+      c.fillRect(px - 18, py - 61, 36, 4);
+      c.fillStyle = "#2ecc71";
+      c.fillRect(px - 18, py - 61, 36 * Math.max(0, Math.min(1, (peer.hp || 1) / peer.mhp)), 4);
+    }
+    if(peer.chatTxt && peer.chatUntil && Date.now() < peer.chatUntil){
+      c.font = "bold 11px sans-serif";
+      const bw = Math.min(220, c.measureText(peer.chatTxt).width + 14);
+      rc(c, px - bw/2, py - 94, bw, 20, "rgba(255,255,255,0.95)");
+      c.strokeStyle = "#2980b9";
+      c.lineWidth = 1.5;
+      c.strokeRect(px - bw/2, py - 94, bw, 20);
+      c.fillStyle = "#111";
+      c.shadowBlur = 0;
+      c.fillText(peer.chatTxt, px, py - 80);
+    }
+    c.restore();
+  });
+  // Bulle de tchat au-dessus de ton propre personnage
+  if(MP_STATE.myBubble && Date.now() < MP_STATE.myBubble.until){
+    c.save();
+    c.font = "bold 11px sans-serif";
+    c.textAlign = "center";
+    const bw = Math.min(220, c.measureText(MP_STATE.myBubble.text).width + 14);
+    const by = inC ? P.y - 108 : P.y - 84;
+    rc(c, P.x - bw/2, by, bw, 20, "rgba(255,250,230,0.96)");
+    c.strokeStyle = "#d4af37";
+    c.lineWidth = 1.5;
+    c.strokeRect(P.x - bw/2, by, bw, 20);
+    c.fillStyle = "#111";
+    c.fillText(MP_STATE.myBubble.text, P.x, by + 14);
+    c.restore();
+  }
+}
+
+function mpW(){
+  if(inC) return toast("Impossible en plein combat !");
+  pruneStalePeers();
+  const zonePeers = getZonePeers(cur);
+  const allPeers = Object.values(MP_STATE.peers);
+  let h = `<h3>👥 Multijoueur Temps Réel (${currentSrvName})</h3>`;
+  h += `<p><small>État : <b style="color:#2ecc71">${MP_STATE.wsStatus}</b> · Envoyés : <b>${MP_STATE.totalTxPackets}</b> · Reçus : <b>${MP_STATE.totalRxPackets}</b><br>Les joueurs sur le même serveur (<b>${currentSrvName}</b>) et la même zone (<b>${(Z[cur]&&Z[cur].n)||cur}</b>) apparaissent en direct avec leurs déplacements chiffrés.</small></p>`;
+  h += `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">`;
+  h += `<button onclick="MP_STATE.enabled=!MP_STATE.enabled;toast(MP_STATE.enabled?'🟢 Multijoueur activé':'🔴 Multijoueur masqué');mpW()">${MP_STATE.enabled ? "🟢 Actif (Masquer/Pause)" : "🔴 En pause (Réactiver)"}</button>`;
+  h += `<button onclick="broadcastRealtimePeer(true);mpW()">📡 Forcer synchro</button>`;
+  h += `</div>`;
+  h += `<h4>Joueurs visibles dans cette zone (${zonePeers.length}) · Sur le serveur (${allPeers.length})</h4>`;
+  if(!allPeers.length){
+    h += `<div class=it><span><i>Aucun autre joueur détecté pour l’instant. Ouvre un 2e onglet ou connecte un relais WebSocket pour tester en direct.</i></span></div>`;
+  } else {
+    allPeers.forEach(p => {
+      const sameZone = p.z === cur;
+      const zLabel = (Z[p.z] && Z[p.z].n) || p.z;
+      h += `<div class=it style="border-color:${sameZone?'#2ecc71':'#5c4a3b'}">`;
+      h += `<div><b style="color:#85c1e9">${p.name || p.cls}</b> <small>(${p.cls} Niv.${p.lv || 1})</small><br><small>Zone : <b>${zLabel}</b> ${sameZone ? '<span style="color:#2ecc71">● Visible ici</span>' : '<span style="color:#aaa">· Autre zone</span>'} · Paquet : ${p.pktBytes || 0} o</small></div>`;
+      h += `</div>`;
+    });
+  }
+  h += `<h4>🔌 Relais WebSocket Externe (Optionnel — multi-PC distant)</h4>`;
+  h += `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">`;
+  h += `<input id="mpWsInput" type="text" value="${MP_STATE.wsUrl}" placeholder="Ex: wss://ton-relais.example.com" style="flex:1;min-width:200px;padding:6px;background:#363028;color:#fff;border:1px solid #8c7355">`;
+  h += `<button onclick="connectMultiplayerRelay()">Connecter</button>`;
+  h += `<button onclick="connectMultiplayerRelay('')" style="background:#5c4a3b">Mode Local</button>`;
+  h += `</div>`;
+  win(h);
+}
+
+function si(){currentSrvName=$("srv").value;SV=SRV[currentSrvName];$("sinfo").textContent=SV.t;renderMenuSaveBox()}
+function cc(){const c=CL[$("cls").value];$("col").value=c.c;$("cd").textContent=c.d}
+function start(){
+if(!ACTIVE_ACCOUNT){setAuthMode("login");refreshAccountUI();return toast("Connecte-toi ou crée un compte d’abord !");}
+const c=$("cls").value;
+const rawName=(($("charName")&&$("charName").value)||"").trim();
+const chName = rawName || (c + "_" + R(10,99));
+ACTIVE_CHAR_ID = "ch_" + Date.now() + "_" + R(100,999);
+P={name:chName,cls:c,col:$("col").value,x:100,y:230,tx:100,ty:230,lv:1,xp:0,gold:SV.g,eq:{head:0,cape:0,weapon:0,amulet:0},inv:{potion:2},face:1,atk:0,sp:"hit",mv:0,gx:2,gy:4,pa:6,pm:3};
+P.hp=maxHp();$("menu").classList.add("hidden");$("game").classList.remove("hidden");
+cv=$("cv");cx=cv.getContext("2d");cx.imageSmoothingEnabled=false;cv.onclick=click;
+cv.onmousemove=e=>{const r=cv.getBoundingClientRect();mxHover=(e.clientX-r.left)*W/r.width;myHover=(e.clientY-r.top)*H/r.height;cv.style.cursor=getHoverDir(cur)?"pointer":"default"};
+cv.onmouseleave=()=>{mxHover=null;myHover=null;cv.style.cursor="default"};initWorldGrid();VZ["sanct"]=1;gameOn=1;initRealtimeMultiplayer();enter("sanct",100,230);syncCurrentCharToAccount(true);setTimeout(()=>talk(NP.eldrin),400)}
+document.onkeydown=e=>{if(!gameOn)return;const tag=(document.activeElement&&document.activeElement.tagName)||"";if(tag=="INPUT"||tag=="TEXTAREA"){if(e.key=="Escape")document.activeElement.blur();return;}if(e.key=="Escape")closeWin();else if(!inC){if(e.key=="i")invW();if(e.key=="q")qW();if(e.key=="a")aW();if(e.key=="m")wmap();if(e.key=="f")forge();if(e.key=="d")djW();else if(e.key=="s")saveW()}};
+for(const k in CL)$("cls").innerHTML+=`<option value="${k}">${k} — ${CL[k].d.split(":")[0]}</option>`;
+si();cc();
+const lastAccKey = localStorage.getItem(ACC_SESSION_KEY);
+if(lastAccKey){
+  const db = loadAccountsDb();
+  if(db && db[lastAccKey]){
+    ACTIVE_ACCOUNT = db[lastAccKey];
+    if(!Array.isArray(ACTIVE_ACCOUNT.chars)) ACTIVE_ACCOUNT.chars = [];
+  }
+}
+refreshAccountUI();
+requestAnimationFrame(loop);
+</script></body></html>
