@@ -24,6 +24,11 @@ h3,h4{color:#d4af37;margin:6px 0}
 #toast div{background:rgba(0,0,0,.78);border-left:3px solid #d4af37;padding:3px 8px;margin-top:3px;font-size:12px}
 .orbs{display:flex;gap:8px}.orb{width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.55),var(--c) 45%,#000 135%);border:3px solid #3a2a1a;box-shadow:0 0 0 2px #d4af37,inset 0 -6px 10px rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.orb b{font-size:15px;text-shadow:1px 1px #000}.orb small{font-size:9px}.mid{flex:1;min-width:150px}.nm{color:#d4af37;font-weight:bold;margin-bottom:4px}.nm span{color:#aaa;font-weight:normal;font-size:11px}.xb{position:relative;height:14px;background:#0c0a08;border:2px solid #5c4a3b;border-radius:3px}.xb i{display:block;height:100%;background:linear-gradient(#f7dc6f,#b7950b)}.xb em{position:absolute;inset:0;font:10px Verdana;text-align:center;font-style:normal;line-height:12px}.st{font-size:11px;margin-top:4px;color:#ccc}.menu button{width:52px;height:50px;font-size:18px;display:inline-flex;flex-direction:column;align-items:center;margin-left:4px;border-radius:8px;background:linear-gradient(#a38865,#5c4a3b)}.menu small{font-size:8px}.pv{color:#e74c3c}.pa{color:#3498db}.pm{color:#2ecc71}.g{color:#d4af37}
 .dofus-cb{width:min(700px,100%);margin:6px auto;background:linear-gradient(180deg,#2d241c,#191410);border:3px solid #7d623b;box-shadow:inset 0 0 0 1px #2a1f14,0 5px 12px rgba(0,0,0,.65);border-radius:6px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.turn-strip{width:100%;display:flex;gap:5px;flex-wrap:wrap;align-items:center;padding-bottom:6px;border-bottom:1px solid rgba(212,175,55,.25);font-size:10px}
+.turn-pill{padding:2px 7px;border-radius:4px;border:1px solid #6e5634;background:#15110e;color:#ddd}
+.turn-pill.active{border-color:#f7dc6f;background:#4a3717;color:#fff;font-weight:bold;box-shadow:0 0 6px rgba(247,220,111,.45)}
+.turn-pill.ally{border-color:#3498db}
+.turn-pill.enemy{border-color:#c0392b}
 .dofus-gauges{display:flex;align-items:center;gap:10px}
 .d-ring{width:46px;height:46px;border-radius:50%;border:2px solid #d4af37;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.35),var(--dc) 55%,#090706 135%);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;box-shadow:inset 0 -4px 7px rgba(0,0,0,.6)}
 .d-ring b{font-size:13px;text-shadow:1px 1px #000}
@@ -92,7 +97,7 @@ h3,h4{color:#d4af37;margin:6px 0}
 </div>
 <div id="game" class="hidden">
 <div id="gc"><canvas id="cv" width="920" height="520"></canvas><div id="peerCtxMenu" class="hidden"></div><div id="win" class="hidden"><button class="x" onclick="closeWin()">✕</button><div id="wc"></div></div><div id="toast"></div></div>
-<div id="cb" class="dofus-cb hidden"><div id="cs" class="dofus-gauges"></div><div id="sb" class="d-spells"></div><button class="d-end" onclick="endTurn()">FIN DE<br>TOUR ⌛</button></div>
+<div id="cb" class="dofus-cb hidden"><div id="tbar" class="turn-strip"></div><div id="cs" class="dofus-gauges"></div><div id="sb" class="d-spells"></div><button class="d-end" onclick="endTurn()">FIN DE<br>TOUR ⌛</button></div>
 <div id="hud" class="bar"></div>
 <div id="partyBar" class="party-strip"></div>
 <div id="zoneChatBox" class="zone-chat">
@@ -948,7 +953,76 @@ if(isDungeonRoomZone(z) && DJ_RUN){
   c.restore();
 }
 drawEdgeDarken(z)}
-let ENEMIES=[], curIdx=0;
+let ENEMIES=[], curIdx=0, ALLIES=[], TURN_ORDER=[], turnPos=0, activeActor=null;
+function isMyTurnNow(){
+  if(!inC) return false;
+  if(!TURN_ORDER.length) return turn=="p";
+  const curA = TURN_ORDER[turnPos % TURN_ORDER.length];
+  return !!(curA && curA.side==="p" && curA.id===MP_STATE.clientId && !curA.dead);
+}
+function syncTurnStateFromOrder(){
+  if(!TURN_ORDER.length){ turn="p"; activeActor=null; return; }
+  const curA = TURN_ORDER[turnPos % TURN_ORDER.length];
+  activeActor = curA;
+  if(!curA || curA.dead) return;
+  if(curA.side==="p" && curA.id===MP_STATE.clientId){
+    turn="p";
+  } else if(curA.side==="e"){
+    turn="e";
+    E=curA.ref;
+    curIdx=ENEMIES.indexOf(curA.ref);
+  } else {
+    turn="ally";
+  }
+}
+function rebuildTurnOrder(keepCurrentId=null){
+  const list=[];
+  list.push({
+    id: MP_STATE.clientId,
+    side: "p",
+    name: P.name || P.cls,
+    cls: P.cls,
+    lv: P.lv || 1,
+    init: 100 + (P.lv || 1),
+    dead: 0
+  });
+  ALLIES.forEach(al=>{
+    if(!al.dead) list.push({
+      id: al.id,
+      side: "p",
+      name: al.name || al.cls,
+      cls: al.cls,
+      lv: al.lv || 1,
+      init: 90 + (al.lv || 1),
+      dead: 0,
+      ref: al
+    });
+  });
+  ENEMIES.forEach((en, idx)=>{
+    if(en.alive){
+      const spc=monSpec(en.k);
+      list.push({
+        id: "mob_" + (en._cid || idx),
+        side: "e",
+        name: spc.n,
+        cls: en.k,
+        lv: 1,
+        init: 80 - idx,
+        dead: 0,
+        ref: en
+      });
+    }
+  });
+  list.sort((a,b)=>b.init - a.init);
+  TURN_ORDER=list;
+  if(keepCurrentId){
+    const foundIdx=TURN_ORDER.findIndex(x=>x.id===keepCurrentId);
+    turnPos=foundIdx>=0 ? foundIdx : 0;
+  } else {
+    turnPos=0;
+  }
+  syncTurnStateFromOrder();
+}
 function getMobGroup(zk, m){
   const list=(Z[zk]&&Z[zk].mo)||[];
   const zObj=Z[zk];
@@ -960,11 +1034,17 @@ function getMobGroup(zk, m){
   return list.filter(x=>x.alive&&x.grp==m.grp);
 }
 function arena(){const c=cx;rc(c,0,0,W,H,"#1c1815");for(let r=0;r<8;r++)for(let q=0;q<14;q++){rc(c,q*T,r*T,T,T,(r+q)%2?"#221c18":"#2b241f");c.strokeStyle="rgba(212,175,55,.15)";c.strokeRect(q*T,r*T,T,T);
-if(turn=="p"){const d=D(P.gx,P.gy,q,r),rng=CL[P.cls].r+(SP.find(x=>x.k==P.sp)||SP[0]).r;
+if(isMyTurnNow()){const d=D(P.gx,P.gy,q,r),rng=CL[P.cls].r+(SP.find(x=>x.k==P.sp)||SP[0]).r;
 const onEnemy=ENEMIES.some(e=>e.alive&&e.gx==q&&e.gy==r);
 if(onEnemy&&d<=rng)rc(c,q*T+2,r*T+2,T-4,T-4,"rgba(231,76,60,.45)");
 else if(!onEnemy&&d>0&&d<=P.pm)rc(c,q*T+2,r*T+2,T-4,T-4,"rgba(52,152,219,.28)")}}
-ENEMIES.forEach((e,idx)=>{if(!e.alive)return;if(idx==curIdx&&turn=="e"){rc(c,e.gx*T+1,e.gy*T+1,T-2,T-2,"rgba(244,208,63,.35)")}
+ALLIES.forEach(al=>{if(al.dead)return;
+  c.font="bold 9px sans-serif";c.textAlign="center";c.fillStyle="#85c1e9";
+  c.fillText((al.name||al.cls)+" ("+al.pa+"PA "+al.pm+"PM)",al.ex,al.ey-66);
+  rc(c,al.ex-18,al.ey-61,36,4,"#000");
+  rc(c,al.ex-18,al.ey-61,36*Math.max(0,(al.hp||1)/(al.mhp||100)),4,"#3498db");
+});
+ENEMIES.forEach((e,idx)=>{if(!e.alive)return;if(activeActor&&activeActor.side==="e"&&activeActor.ref===e){rc(c,e.gx*T+1,e.gy*T+1,T-2,T-2,"rgba(244,208,63,.35)")}
 c.font="bold 9px sans-serif";c.textAlign="center";c.fillStyle="#f5e6c4";c.fillText(e.pa+"PA "+e.pm+"PM",e.ex,e.ey+12)})}
 // ---------- boucle
 function spawnZoneMobs(z){
@@ -1025,12 +1105,13 @@ function upd(){tick++;if(!gameOn)return;if(P.atk>0)P.atk--;
 if(tick%30==0)checkRespawns();
 const dx=P.tx-P.x,dy=P.ty-P.y,d=Math.hypot(dx,dy);
 if(inC){P.x+=(P.gx*T+25-P.x)*.25;P.y+=(P.gy*T+40-P.y)*.25;P.mv=0;
+ALLIES.forEach(al=>{if(al.dead)return;al.ex+=(al.gx*T+25-al.ex)*.22;al.ey+=(al.gy*T+40-al.ey)*.22;if(al.hit>0)al.hit--});
 ENEMIES.forEach(e=>{if(!e.alive)return;e.ex+=(e.gx*T+25-e.ex)*.22;e.ey+=(e.gy*T+40-e.ey)*.22;if(e.hit>0)e.hit--})}
 else if(d>3){P.x+=dx/d*3.2;P.y+=dy/d*3.2;P.mv=1;if(Math.abs(dx)>1)P.face=dx>0?1:0}else P.mv=0;
 if(E&&E.hit>0)E.hit--;(Z[cur].mo||[]).forEach(m=>m.hit>0&&m.hit--);
 if(!inC){for(const k in NP){const n=NP[k];if(n.z!=cur||k=="eldrin")continue;if(n.w>0){n.w--;n.mv=0;continue}const a=n.tx-n.x,b=n.ty-n.y,e=Math.hypot(a,b);if(e<2){n.w=R(60,240);n.tx=R(n.b[0],n.b[1]);n.ty=R(n.b[2],n.b[3])}else{n.x+=a/e*.6;n.y+=b/e*.6;n.mv=1;n.f=a>0}}
 const x=Z[cur].x;let n=null;
-if(x.w&&P.x<14){n=x.w;enter(n,W-40,P.y)}else if(x.e&&P.x>W-14){enter(x.e,40,P.y)}else if(x.n&&P.y<58){enter(x.n,P.x,H-20)}else if(x.s&&P.y>H-8){enter(x.s,P.x,70)}
+if(x.w&&P.x<14){n=x.w;enter(n,W-40,P.y)}else if(x.e&&P.x>W-14){n=x.e;enter(n,40,P.y)}else if(x.n&&P.y<58){n=x.n;enter(n,P.x,H-20)}else if(x.s&&P.y>H-8){n=x.s;enter(n,P.x,70)}
 if(tick%90==0&&P.hp<maxHp())P.hp++}
 if(tick%20==0){ui();renderPartyBar();syncRealtimeEncryptedState();const cLbl=$("zcCountLabel");if(cLbl){const pc=getZonePeers(cur).length+1;cLbl.textContent=`(${pc} joueur${pc>1?"s":""} ici)`;}}
 if(tick%4==0)broadcastRealtimePeer(false);
@@ -1052,7 +1133,10 @@ if(ph<150&&n.l.length){const tx=n.l[Math.floor((tick+n.o)/500)%n.l.length];c.fon
   }
   mon(c,m,m.x,m.y,tick)
 }])});(Z[cur].no||[]).forEach(n=>L.push([n.y,()=>{rc(c,n.x-10,n.y-14,20,14,n.ok?"#8e6b3e":"#444");rc(c,n.x-6,n.y-22,12,8,n.ok?"#2ecc71":"#555");c.fillStyle="#fff";c.font="10px sans-serif";c.textAlign="center";c.fillText(n.ok?n.k:"…",n.x,n.y+10)}]))}
-else ENEMIES.forEach(e=>e.alive&&L.push([e.ey,()=>mon(c,e,e.ex,e.ey,tick)]));
+else {
+  ALLIES.forEach(al=>{if(al.dead)return;L.push([al.ey,()=>{hero(c,al.ex,al.ey,al.cls||"Iop",al.col||"#5dade2",{},al.atk>0?8:tick,al.atk>0?"atk":"idle",al.face?1:0,1.05)}])});
+  ENEMIES.forEach(e=>e.alive&&L.push([e.ey,()=>mon(c,e,e.ex,e.ey,tick)]));
+}
 L.push([P.y,()=>{hero(c,P.x,P.y,P.cls,P.col,P.eq,P.atk>0?P.atk:tick,P.atk>0?"atk":P.mv?"walk":"idle",P.face,inC?1.1:1);if(inC){rc(c,P.x-20,P.y-76,40,5,"#000");rc(c,P.x-20,P.y-76,40*P.hp/maxHp(),5,"#e74c3c");c.font="bold 11px sans-serif";c.textAlign="center";c.fillStyle="#fff";c.fillText(P.cls+" Niv."+P.lv,P.x,P.y-82)}}]);
 L.sort((a,b)=>a[0]-b[0]).forEach(l=>l[1]());
 drawMultiplayerPeers(c);
@@ -1177,10 +1261,11 @@ function buy(i){if(P.gold<bp(i))return toast("Pas assez d’Oryons !");P.gold-=b
 function sell(i){P.gold+=sp(i);rem(i);S.tr++;checkAch();hv(hk);ui()}
 // ---------- combat
 function isCellOccupied(q,r,ignoreId=null){
-  if(P.gx==q&&P.gy==r)return true;
+  if(!ignoreId&&P.gx==q&&P.gy==r)return true;
+  if(ALLIES.some(al=>!al.dead&&al.gx==q&&al.gy==r))return true;
   return ENEMIES.some(e=>e.alive&&e._cid!==ignoreId&&e.gx==q&&e.gy==r);
 }
-function enterArenaWithMobs(mobList, isJoinExisting=false){
+function enterArenaWithMobs(mobList, isJoinExisting=false, joinTargetPeer=null){
   if(!mobList || !mobList.length) return;
   inC=1;W=700;H=400;cv.width=W;cv.height=H;cx.imageSmoothingEnabled=false;
   $("gc").classList.add("combat-mode");
@@ -1203,19 +1288,50 @@ function enterArenaWithMobs(mobList, isJoinExisting=false){
       hit:0
     };
   });
+  ALLIES=[];
+  if(isJoinExisting){
+    const allySlots=[[2,2],[2,6],[3,3],[3,5]];
+    const peersToAdd = joinTargetPeer ? [joinTargetPeer, ...getZonePeers(cur).filter(p=>p.id!==joinTargetPeer.id && p.inC)] : getZonePeers(cur).filter(p=>p.inC);
+    peersToAdd.slice(0,4).forEach((pr, idx)=>{
+      const sl=allySlots[idx]||[2,2];
+      ALLIES.push({
+        id: pr.id,
+        name: pr.name || pr.cls,
+        cls: pr.cls || "Iop",
+        col: pr.col || "#5dade2",
+        lv: pr.lv || 1,
+        hp: pr.hp || 100,
+        mhp: pr.mhp || 100,
+        pa: maxPa(),
+        pm: CL[pr.cls||"Iop"].pm,
+        gx: sl[0],
+        gy: sl[1],
+        ex: sl[0]*T+25,
+        ey: sl[1]*T+40,
+        face: 1,
+        atk: 0,
+        hit: 0,
+        dead: 0
+      });
+    });
+  }
   E=ENEMIES.find(x=>x.alive)||ENEMIES[0];
-  turn="p";P.gx=2;P.gy=4;P.x=P.gx*T+25;P.y=P.gy*T+40;P.face=1;P.pa=maxPa();P.pm=CL[P.cls].pm;
+  P.gx=isJoinExisting?3:2; P.gy=isJoinExisting?4:4;
+  P.x=P.gx*T+25; P.y=P.gy*T+40; P.face=1;
+  P.pa=maxPa(); P.pm=CL[P.cls].pm;
+  rebuildTurnOrder(isJoinExisting ? MP_STATE.clientId : null);
   $("cb").classList.remove("hidden");
   if(!isJoinExisting) rollCombatChallenge();
-  if(ENEMIES.length>1)toast((isJoinExisting?"🛡️ Tu rejoins le combat (" : "⚔️ Combat de groupe : ")+ENEMIES.length+" monstres !");
-  else if(isJoinExisting)toast("🛡️ Tu rejoins le combat en cours !");
+  if(isJoinExisting) toast("🛡️ Tu rejoins le combat en cours (ordre de tours entrelacé) !");
+  else if(ENEMIES.length>1) toast("⚔️ Combat de groupe : "+ENEMIES.length+" monstres !");
   ui();
+  sendCombatSync("join");
   broadcastRealtimePeer(true);
 }
 function fight(m){
   if(inC||!m.alive)return;
   const grp=getMobGroup(cur,m);
-  enterArenaWithMobs(grp, false);
+  enterArenaWithMobs(grp, false, null);
 }
 function joinPeerCombat(peerId){
   if(inC) return toast("Tu es déjà en combat !");
@@ -1232,10 +1348,11 @@ function joinPeerCombat(peerId){
     d.mo.push(fresh);
     aliveMobs = [fresh];
   }
-  enterArenaWithMobs(aliveMobs.slice(0, 5), true);
+  enterArenaWithMobs(aliveMobs.slice(0, 5), true, peer);
 }
 function cclick(mx,my){
-  if(turn!="p")return;const tx=mx/T|0,ty=my/T|0;
+  if(!isMyTurnNow())return toast("⏳ Ce n’est pas ton tour !");
+  const tx=mx/T|0,ty=my/T|0;
   const target=ENEMIES.find(e=>e.alive&&e.gx==tx&&e.gy==ty);
   if(target){
     E=target;
@@ -1249,6 +1366,7 @@ function cclick(mx,my){
       ACTIVE_CHALL.lastPaCost=s.pa;
     }
     target.hp-=d;
+    if(target._src)target._src.hp=Math.max(0,target.hp);
     if(ls())P.hp=Math.min(maxHp(),P.hp+Math.round(d*ls()/100));
     target.hit=12;
     dmgT.push({x:target.ex,y:target.ey-60,t:(cr?"💥 -":"-")+d,c:cr?"#f4d03f":"#e74c3c",a:1});
@@ -1259,6 +1377,7 @@ function cclick(mx,my){
       const nextAlive=ENEMIES.find(x=>x.alive);
       if(nextAlive)E=nextAlive;
     }
+    sendCombatSync("atk", { targetIdx: ENEMIES.indexOf(target), dmg: d, cr: cr?1:0, hp: Math.max(0,target.hp), alive: target.alive });
     ui();
     if(ENEMIES.every(x=>!x.alive))winC();
     return;
@@ -1267,11 +1386,12 @@ function cclick(mx,my){
   if(d>0&&d<=P.pm&&tx>=0&&tx<14&&ty>=0&&ty<8&&!isCellOccupied(tx,ty)){
     P.pm-=d;P.gx=tx;P.gy=ty;P.face=(E&&E.alive?E.gx:7)>=tx?1:0;
     if(ACTIVE_CHALL)ACTIVE_CHALL.spentPmInTurn=(ACTIVE_CHALL.spentPmInTurn||0)+d;
+    sendCombatSync("move", { gx:P.gx, gy:P.gy, pa:P.pa, pm:P.pm });
     ui();
   }
 }
-function heal(){if(!inC||turn!="p")return;if(P.pa<2)return toast("Pas assez de PA !");P.pa-=2;const h=(18+P.lv*2)*(P.cls=="Eniripsa"?2:1);P.hp=Math.min(maxHp(),P.hp+h);dmgT.push({x:P.x,y:P.y-60,t:"+"+h,c:"#2ecc71",a:1});ui()}
-function pot(){if(!inC||turn!="p")return;const i=Object.keys(P.inv).filter(k=>IT[k].t=="cons").sort((a,b)=>IT[b].heal-IT[a].heal)[0];if(!i)return toast("Aucune potion !");if(P.pa<1)return toast("Pas assez de PA !");P.pa--;P.hp=Math.min(maxHp(),P.hp+IT[i].heal);rem(i);if(ACTIVE_CHALL&&ACTIVE_CHALL.id=="sans_potion")failChallenge("potion utilisée");dmgT.push({x:P.x,y:P.y-60,t:"+"+IT[i].heal,c:"#2ecc71",a:1});ui()}
+function heal(){if(!isMyTurnNow())return toast("⏳ Ce n’est pas ton tour !");if(P.pa<2)return toast("Pas assez de PA !");P.pa-=2;const h=(18+P.lv*2)*(P.cls=="Eniripsa"?2:1);P.hp=Math.min(maxHp(),P.hp+h);dmgT.push({x:P.x,y:P.y-60,t:"+"+h,c:"#2ecc71",a:1});sendCombatSync("heal",{hp:P.hp});ui()}
+function pot(){if(!isMyTurnNow())return toast("⏳ Ce n’est pas ton tour !");const i=Object.keys(P.inv).filter(k=>IT[k].t=="cons").sort((a,b)=>IT[b].heal-IT[a].heal)[0];if(!i)return toast("Aucune potion !");if(P.pa<1)return toast("Pas assez de PA !");P.pa--;P.hp=Math.min(maxHp(),P.hp+IT[i].heal);rem(i);if(ACTIVE_CHALL&&ACTIVE_CHALL.id=="sans_potion")failChallenge("potion utilisée");dmgT.push({x:P.x,y:P.y-60,t:"+"+IT[i].heal,c:"#2ecc71",a:1});sendCombatSync("heal",{hp:P.hp});ui()}
 function stepToward(m,gx,gy){
   const opts=[[1,0],[-1,0],[0,1],[0,-1]];
   let best=null,bestD=D(m.gx,m.gy,gx,gy);
@@ -1314,10 +1434,19 @@ function spendAllRemainingPm(m, isRanged){
     m.pm--;
   }
 }
+function getCombatTargets(){
+  const list=[{side:"p",id:MP_STATE.clientId,gx:P.gx,gy:P.gy,x:P.x,y:P.y,hp:P.hp,ref:null}];
+  ALLIES.forEach(al=>{
+    if(!al.dead)list.push({side:"ally",id:al.id,gx:al.gx,gy:al.gy,x:al.ex,y:al.ey,hp:al.hp||100,ref:al});
+  });
+  return list;
+}
 function runSingleEnemyAI(m){
   const d=monSpec(m.k);
   m.pa=d.pa||6; m.pm=d.pm||2;
   const rk=Z[cur].risk?1.35:1;
+  const targets=getCombatTargets();
+  const primary=targets.sort((a,b)=>D(m.gx,m.gy,a.gx,a.gy)-D(m.gx,m.gy,b.gx,b.gy))[0]||{side:"p",gx:P.gx,gy:P.gy,x:P.x,y:P.y,ref:null};
   if(d.boss){
     const injured=ENEMIES.filter(a=>a.alive&&a.hp<monSpec(a.k).hp*0.75).sort((a,b)=>(a.hp/monSpec(a.k).hp)-(b.hp/monSpec(b.k).hp));
     const pat=injured[0]||(m.hp<d.hp*0.85?m:null);
@@ -1334,14 +1463,26 @@ function runSingleEnemyAI(m){
         pat.hp=Math.min(cap,pat.hp+hAmt);
         pat.hit=8;
         dmgT.push({x:pat.ex,y:pat.ey-65,t:"💚 +"+(actual>0?actual:hAmt),c:"#2ecc71",a:1});
-        toast("👑 "+d.n+" soigne "+MON[pat.k].n+" !");
       }
     }
   }
   const isRanged=d.role=="ranged";
-  spendAllRemainingPm(m, isRanged);
+  while(m.pm>0){
+    const dist=D(m.gx,m.gy,primary.gx,primary.gy);
+    let moved=false;
+    if(isRanged){
+      if(dist<3)moved=stepAway(m,primary.gx,primary.gy);
+      else if(dist>5)moved=stepToward(m,primary.gx,primary.gy);
+      else moved=stepAway(m,primary.gx,primary.gy)||stepToward(m,primary.gx,primary.gy);
+    }else{
+      if(dist>2)moved=stepToward(m,primary.gx,primary.gy);
+      else moved=stepToward(m,primary.gx,primary.gy)||stepAway(m,primary.gx,primary.gy);
+    }
+    if(!moved)break;
+    m.pm--;
+  }
   while(m.pa>=3){
-    const dist=D(m.gx,m.gy,P.gx,P.gy);
+    const dist=D(m.gx,m.gy,primary.gx,primary.gy);
     let sp=null;
     if(d.boss&&dist<=MON_SP.rend.r&&m.pa>=5)sp=MON_SP.rend;
     else if(isRanged&&dist<=MON_SP.bolt.r&&m.pa>=3)sp=MON_SP.bolt;
@@ -1351,21 +1492,71 @@ function runSingleEnemyAI(m){
     if(!sp)break;
     m.pa-=sp.pa;
     const raw=Math.round((d.d*sp.m + R(-2,4))*rk);
-    P.hp=Math.max(0,P.hp-raw);
     m.hit=10;
-    dmgT.push({x:P.x+(R(-14,14)),y:P.y-60,t:"-"+raw+" ("+sp.n.split(" ")[0]+")",c:"#e74c3c",a:1});
-    if(P.hp<=0)break;
+    if(primary.side==="ally" && primary.ref){
+      primary.ref.hp=Math.max(0,(primary.ref.hp||100)-raw);
+      dmgT.push({x:primary.ref.ex+(R(-12,12)),y:primary.ref.ey-60,t:"-"+raw,c:"#85c1e9",a:1});
+      if(primary.ref.hp<=0)primary.ref.dead=1;
+    } else {
+      P.hp=Math.max(0,P.hp-raw);
+      dmgT.push({x:P.x+(R(-14,14)),y:P.y-60,t:"-"+raw+" ("+sp.n.split(" ")[0]+")",c:"#e74c3c",a:1});
+      if(P.hp<=0)break;
+    }
   }
   if(m.pm>0){
     while(m.pm>0){
-      const ok=stepToward(m,P.gx,P.gy)||stepAway(m,P.gx,P.gy);
+      const ok=stepToward(m,primary.gx,primary.gy)||stepAway(m,primary.gx,primary.gy);
       if(!ok)break;
       m.pm--;
     }
   }
 }
+function advanceCombatStep(){
+  if(!inC)return;
+  if(P.hp<=0)return lose();
+  if(ENEMIES.every(x=>!x.alive))return winC();
+  rebuildTurnOrder(activeActor ? activeActor.id : MP_STATE.clientId);
+  if(!TURN_ORDER.length)return;
+  let guard=0;
+  while(guard < TURN_ORDER.length * 2){
+    guard++;
+    turnPos=(turnPos + 1) % TURN_ORDER.length;
+    const actor=TURN_ORDER[turnPos];
+    if(!actor || actor.dead)continue;
+    if(actor.side==="e" && (!actor.ref || !actor.ref.alive))continue;
+    if(actor.side==="p" && actor.id!==MP_STATE.clientId && (!actor.ref || actor.ref.dead))continue;
+    activeActor=actor;
+    if(actor.side==="p" && actor.id===MP_STATE.clientId){
+      turn="p";
+      P.pa=maxPa();
+      P.pm=CL[P.cls].pm;
+      ui();
+      sendCombatSync("turn_start");
+      return;
+    }
+    if(actor.side==="p" && actor.id!==MP_STATE.clientId){
+      turn="ally";
+      if(actor.ref){actor.ref.pa=maxPa();actor.ref.pm=CL[actor.ref.cls||"Iop"].pm;}
+      ui();
+      return;
+    }
+    if(actor.side==="e"){
+      turn="e";
+      const mob=actor.ref;
+      E=mob;
+      curIdx=ENEMIES.indexOf(mob);
+      runSingleEnemyAI(mob);
+      ui();
+      sendCombatSync("mob_act");
+      if(P.hp<=0){setTimeout(()=>lose(),420);return;}
+      if(ENEMIES.every(x=>!x.alive)){setTimeout(()=>winC(),420);return;}
+      setTimeout(()=>advanceCombatStep(),480);
+      return;
+    }
+  }
+}
 function endTurn(){
-  if(!inC||turn!="p")return;
+  if(!inC||!isMyTurnNow())return;
   if(ACTIVE_CHALL){
     if(ACTIVE_CHALL.id==="nomade" && P.pm>0 && (ACTIVE_CHALL.spentPmInTurn||0)===0){
       failChallenge("PM non utilisés");
@@ -1375,30 +1566,86 @@ function endTurn(){
     }
     ACTIVE_CHALL.spentPmInTurn=0;
   }
-  turn="e";curIdx=0;ui();
-  const active=ENEMIES.filter(e=>e.alive);
-  let step=0;
-  function nextMob(){
-    if(!inC)return;
-    while(step<active.length&&!active[step].alive)step++;
-    if(step>=active.length){
-      if(P.hp<=0)return lose();
-      turn="p";P.pa=maxPa();P.pm=CL[P.cls].pm;
-      ENEMIES.forEach(e=>{if(e.alive){e.pa=e.maxPa||6;e.pm=e.maxPm||2}});
-      ui();return;
-    }
-    const mob=active[step];
-    curIdx=ENEMIES.indexOf(mob);
-    E=mob;
-    runSingleEnemyAI(mob);
-    ui();
-    if(P.hp<=0){setTimeout(()=>lose(),450);return}
-    step++;
-    setTimeout(nextMob,520);
-  }
-  setTimeout(nextMob,450);
+  sendCombatSync("end_turn");
+  advanceCombatStep();
 }
-function endC(){ACTIVE_CHALL=null;inC=0;ENEMIES=[];curIdx=0;W=920;H=520;cv.width=W;cv.height=H;cx.imageSmoothingEnabled=false;$("gc").classList.remove("combat-mode");$("cb").classList.add("hidden");P.x=P.tx=140;P.y=P.ty=300;P.atk=0;broadcastRealtimePeer(true)}
+function sendCombatSync(subType, extra={}){
+  if(!inC || !MP_STATE.enabled) return;
+  sendSocialEnvelope({
+    type: "AETH_COMBAT_SYNC",
+    subType,
+    fromId: MP_STATE.clientId,
+    fromName: P.name || P.cls,
+    fromCls: P.cls,
+    fromCol: P.col,
+    fromLv: P.lv || 1,
+    z: cur,
+    px: P.gx,
+    py: P.gy,
+    php: P.hp,
+    pmhp: maxHp(),
+    ppa: P.pa,
+    ppm: P.pm,
+    turnPos,
+    activeId: activeActor ? activeActor.id : MP_STATE.clientId,
+    mobs: ENEMIES.map(e=>({k:e.k,hp:Math.max(0,e.hp),alive:e.alive?1:0,gx:e.gx,gy:e.gy,pa:e.pa,pm:e.pm})),
+    ...extra
+  });
+}
+function handleCombatSync(msg){
+  if(!msg || msg.fromId===MP_STATE.clientId || msg.srv!==currentSrvName || msg.z!==cur)return;
+  if(!inC)return;
+  let al=ALLIES.find(x=>x.id===msg.fromId);
+  if(!al){
+    al={
+      id: msg.fromId,
+      name: msg.fromName || msg.fromCls || "Allié",
+      cls: msg.fromCls || "Iop",
+      col: msg.fromCol || "#5dade2",
+      lv: msg.fromLv || 1,
+      hp: msg.php || 100,
+      mhp: msg.pmhp || 100,
+      pa: msg.ppa ?? 6,
+      pm: msg.ppm ?? 3,
+      gx: msg.px ?? 3,
+      gy: msg.py ?? 4,
+      ex: (msg.px ?? 3)*T+25,
+      ey: (msg.py ?? 4)*T+40,
+      face: 1,
+      atk: 0,
+      hit: 0,
+      dead: 0
+    };
+    ALLIES.push(al);
+    toast("🛡️ " + al.name + " a rejoint le combat !");
+  } else {
+    al.gx=msg.px ?? al.gx;
+    al.gy=msg.py ?? al.gy;
+    al.hp=msg.php ?? al.hp;
+    al.mhp=msg.pmhp ?? al.mhp;
+    al.pa=msg.ppa ?? al.pa;
+    al.pm=msg.ppm ?? al.pm;
+    if(msg.subType==="atk")al.atk=12;
+  }
+  if(Array.isArray(msg.mobs)){
+    msg.mobs.forEach((sm, idx)=>{
+      const en=ENEMIES[idx];
+      if(en){
+        en.hp=sm.hp;
+        en.alive=sm.alive;
+        en.gx=sm.gx;
+        en.gy=sm.gy;
+        en.pa=sm.pa;
+        en.pm=sm.pm;
+        if(en._src){en._src.hp=sm.hp;en._src.alive=sm.alive;}
+      }
+    });
+  }
+  rebuildTurnOrder(msg.activeId || activeActor?.id);
+  ui();
+  if(ENEMIES.length>0 && ENEMIES.every(x=>!x.alive))winC();
+}
+function endC(){ACTIVE_CHALL=null;inC=0;ENEMIES=[];ALLIES=[];TURN_ORDER=[];turnPos=0;activeActor=null;curIdx=0;W=920;H=520;cv.width=W;cv.height=H;cx.imageSmoothingEnabled=false;$("gc").classList.remove("combat-mode");$("cb").classList.add("hidden");P.x=P.tx=140;P.y=P.ty=300;P.atk=0;broadcastRealtimePeer(true)}
 function winC(){
   const lastPa = ACTIVE_CHALL ? ACTIVE_CHALL.lastPaCost : 0;
   const chRes = evaluateChallengeOnWin(lastPa);
@@ -1451,9 +1698,20 @@ $("hud").innerHTML=`<div class=orbs>${o("#c0392b",P.hp,"PV / "+m)}${inC?o("#2980
 function ui(){if(!P)return;hud();
 ($("hudx")||{}).innerHTML=`<span><b>${P.cls}</b> Niv. ${P.lv} <span class=xp><i style="width:${100*P.xp/(80+P.lv*40)}%"></i></span></span><span class=pv>PV ${P.hp}/${maxHp()}</span><span class=g>${P.gold} Oryons 🔮</span><span>${inC?"Arène tactique ⚔️":Z[cur].n}</span><span><button onclick="invW()">🎒</button> <button onclick="qW()">📜</button> <button onclick="aW()">🏆</button></span>`;
 if(inC){const mh=maxHp();
+const tbar=$("tbar");
+if(tbar){
+  const orderList = TURN_ORDER.length ? TURN_ORDER : [{id:MP_STATE.clientId,side:"p",name:P.name||P.cls}];
+  tbar.innerHTML = `<span style="color:#d4af37;font-weight:bold">⏳ Tours :</span>` + orderList.map((act, idx)=>{
+    const isAct = idx === (turnPos % orderList.length);
+    const clsType = act.side==="e" ? "enemy" : "ally";
+    const ico = act.side==="e" ? "👾" : (act.id===MP_STATE.clientId ? "⭐" : "🛡️");
+    return `<span class="turn-pill ${clsType} ${isAct?"active":""}">${ico} ${escapeHtmlChat(act.name)}</span>`;
+  }).join("");
+}
 const aliveE=ENEMIES.filter(e=>e.alive);
 const eSummary=aliveE.map(e=>{const d=monSpec(e.k);return`<span style="color:${e===E?'#f4d03f':'#ddd'}">${d.boss?'👑':''}${d.n} (${Math.max(0,e.hp)}/${d.hp} PV · ${e.pa}PA/${e.pm}PM${d.boss?' · 💚Soin':''})</span>`}).join(" · ");
-$("cs").innerHTML=`<div class="d-ring" style="--dc:#c0392b"><b>${P.hp}</b><small>PV</small></div><div class="d-ring" style="--dc:#2980b9"><b>${P.pa}</b><small>PA/${maxPa()}</small></div><div class="d-ring" style="--dc:#27ae60"><b>${P.pm}</b><small>PM/${CL[P.cls].pm}</small></div><div class="d-hp"><div class="d-hp-top"><span>${P.cls}</span><span>${P.hp}/${mh}</span></div><div class="d-hp-bar"><i style="width:${Math.max(0,Math.min(100,100*P.hp/mh))}%"></i></div><div style="font-size:10px;margin-top:3px;line-height:1.25">${eSummary}</div>`+(ACTIVE_CHALL?`<div style="font-size:10px;margin-top:2px;color:${ACTIVE_CHALL.ok?'#f7dc6f':'#e74c3c'}">🎯 ${ACTIVE_CHALL.n} (+${ACTIVE_CHALL.xpPct}% XP) ${ACTIVE_CHALL.ok?'· Actif':'· Échoué'}</div>`:"")+`</div>`;
+const turnHint = isMyTurnNow() ? `<span style="color:#2ecc71">● Ton tour</span>` : `<span style="color:#f7dc6f">⏳ Tour : ${escapeHtmlChat(activeActor ? activeActor.name : "En cours")}</span>`;
+$("cs").innerHTML=`<div class="d-ring" style="--dc:#c0392b"><b>${P.hp}</b><small>PV</small></div><div class="d-ring" style="--dc:#2980b9"><b>${P.pa}</b><small>PA/${maxPa()}</small></div><div class="d-ring" style="--dc:#27ae60"><b>${P.pm}</b><small>PM/${CL[P.cls].pm}</small></div><div class="d-hp"><div class="d-hp-top"><span>${P.cls}</span><span>${P.hp}/${mh}</span></div><div class="d-hp-bar"><i style="width:${Math.max(0,Math.min(100,100*P.hp/mh))}%"></i></div><div style="font-size:10px;margin-top:2px">${turnHint}</div><div style="font-size:10px;margin-top:2px;line-height:1.25">${eSummary}</div>`+(ACTIVE_CHALL?`<div style="font-size:10px;margin-top:2px;color:${ACTIVE_CHALL.ok?'#f7dc6f':'#e74c3c'}">🎯 ${ACTIVE_CHALL.n} (+${ACTIVE_CHALL.xpPct}% XP) ${ACTIVE_CHALL.ok?'· Actif':'· Échoué'}</div>`:"")+`</div>`;
 $("sb").innerHTML=SP.map(s=>{const lk=P.lv<s.lv,act=P.sp==s.k;return`<button class="d-slot ${act?"active":""} ${lk?"locked":""}" title="${s.n} (${s.pa} PA${lk?", Niv. "+s.lv:""})" onclick="sel('${s.k}')"><span class="ico">${s.i}</span><span class="cost">${s.pa} PA</span>${lk?`<span class="ulv">${s.lv}</span>`:""}</button>`}).join("")+`<button class="d-slot" title="Soin (2 PA)" onclick="heal()"><span class="ico">✨</span><span class="cost">2 PA</span></button><button class="d-slot" title="Potion (1 PA)" onclick="pot()"><span class="ico">🧪</span><span class="cost">1 PA</span></button>`}
 }
 
@@ -2767,6 +3025,11 @@ function handleIncomingRelayMessage(rawData){
   } catch(e){ return; }
   if(!msg) return;
 
+  if(msg.type === "AETH_COMBAT_SYNC"){
+    handleCombatSync(msg);
+    return;
+  }
+
   if(msg.type && msg.type.startsWith("AETH_PARTY_")){
     if(msg.type === "AETH_PARTY_INVITE") handlePartyInvite(msg);
     else if(msg.type === "AETH_PARTY_ACCEPT") handlePartyAccept(msg);
@@ -2786,7 +3049,9 @@ function handleIncomingRelayMessage(rawData){
   if(msg.type === "AETH_BATCH" && Array.isArray(msg.items)){
     msg.items.forEach(item => {
       if(!item) return;
-      if(item.type === "AETH_PEER_LEAVE" && item.id){
+      if(item.type === "AETH_COMBAT_SYNC"){
+        handleCombatSync(item);
+      } else if(item.type === "AETH_PEER_LEAVE" && item.id){
         delete MP_STATE.peers[item.id];
       } else if(item.type === "AETH_PEER_ENC" && item.enc){
         ingestPeerEncryptedFrame(item.enc, item.srv);
@@ -2803,14 +3068,12 @@ function handleIncomingRelayMessage(rawData){
                 senderId: item.senderId, name: item.name || item.cls || "Joueur",
                 cls: item.cls || "Iop", text: cleanTxt, ts: item.ts || Date.now()
               });
+              if(MP_STATE.chatHistory.length > 150) MP_STATE.chatHistory.shift();
               if(MP_STATE.peers[item.senderId]){
                 MP_STATE.peers[item.senderId].chatTxt = cleanTxt;
                 MP_STATE.peers[item.senderId].chatUntil = Date.now() + 4800;
               }
-              if((item.z || cur) === cur){
-                renderZoneChat();
-                if(MP_STATE.chatCollapsed) toast("💬 " + (item.name || item.cls) + " : " + cleanTxt);
-              }
+              if((item.z || cur) === cur) renderZoneChat();
             }
           }
         }
@@ -2828,249 +3091,244 @@ function handleIncomingRelayMessage(rawData){
     return;
   }
   if(msg.type === "AETH_ZONE_CHAT"){
-    if(msg.enc) ingestZoneChatEncrypted(msg.enc, msg.srv);
+    if(msg.enc){
+      ingestZoneChatEncrypted(msg.enc, msg.srv);
+    }
     if(msg.text && msg.senderId && msg.senderId !== MP_STATE.clientId && (!msg.srv || msg.srv === currentSrvName)){
       const mid = msg.mid || ("ws_" + msg.senderId + "_" + (msg.ts || Date.now()));
       if(!MP_STATE.seenChatIds[mid]){
         MP_STATE.seenChatIds[mid] = 1;
         const cleanTxt = String(msg.text).trim().slice(0, 140);
-        if(!cleanTxt) return;
-        MP_STATE.chatHistory.push({
-          mid, srv: msg.srv || currentSrvName, z: msg.z || cur,
-          senderId: msg.senderId, name: msg.name || msg.cls || "Joueur",
-          cls: msg.cls || "Iop", text: cleanTxt, ts: msg.ts || Date.now()
-        });
-        if(MP_STATE.peers[msg.senderId]){
-          MP_STATE.peers[msg.senderId].chatTxt = cleanTxt;
-          MP_STATE.peers[msg.senderId].chatUntil = Date.now() + 4800;
-        }
-        if((msg.z || cur) === cur){
-          renderZoneChat();
-          if(MP_STATE.chatCollapsed) toast("💬 " + (msg.name || msg.cls) + " : " + cleanTxt);
+        if(cleanTxt){
+          MP_STATE.chatHistory.push({
+            mid, srv: msg.srv || currentSrvName, z: msg.z || cur,
+            senderId: msg.senderId, name: msg.name || msg.cls || "Joueur",
+            cls: msg.cls || "Iop", text: cleanTxt, ts: msg.ts || Date.now()
+          });
+          if(MP_STATE.chatHistory.length > 150) MP_STATE.chatHistory.shift();
+          if(MP_STATE.peers[msg.senderId]){
+            MP_STATE.peers[msg.senderId].chatTxt = cleanTxt;
+            MP_STATE.peers[msg.senderId].chatUntil = Date.now() + 4800;
+          }
+          if((msg.z || cur) === cur) renderZoneChat();
         }
       }
     }
   }
 }
 
-function connectMultiplayerRelay(customUrl, silent=false){
-  const url = (customUrl !== undefined ? customUrl : DEFAULT_RELAY_WSS).trim();
-  if(MP_STATE.ws && (MP_STATE.ws.readyState === WebSocket.OPEN || MP_STATE.ws.readyState === WebSocket.CONNECTING) && MP_STATE.wsUrl === url){
-    return;
-  }
-  if(MP_STATE.ws){
+function initRealtimeMultiplayer(){
+  if(typeof BroadcastChannel !== "undefined"){
     try{
-      MP_STATE.ws.onclose = null;
-      MP_STATE.ws.onerror = null;
-      MP_STATE.ws.close();
+      if(MP_STATE.channel) MP_STATE.channel.close();
+      MP_STATE.channel = new BroadcastChannel(getMpChannelName(currentSrvName));
+      MP_STATE.channel.onmessage = ev => {
+        if(!ev || !ev.data) return;
+        handleIncomingRelayMessage(JSON.stringify(ev.data));
+      };
     } catch(e){}
-    MP_STATE.ws = null;
   }
-  relayManualDisconnect = !url;
-  if(relayReconnectTimer){
-    clearTimeout(relayReconnectTimer);
-    relayReconnectTimer = null;
+
+  if(!window.__AETH_MP_STORAGE_BOUND){
+    window.__AETH_MP_STORAGE_BOUND = true;
+    window.addEventListener("storage", ev => {
+      if(!ev || !ev.key || !ev.newValue) return;
+      if(ev.key === "AETH_MP_PULSE_" + currentSrvName){
+        try{
+          const p = JSON.parse(ev.newValue);
+          if(p && p.enc) ingestPeerEncryptedFrame(p.enc, currentSrvName);
+        } catch(e){}
+      } else if(ev.key === "AETH_MP_CHAT_" + currentSrvName){
+        try{
+          const c = JSON.parse(ev.newValue);
+          if(c && c.enc) ingestZoneChatEncrypted(c.enc, currentSrvName);
+        } catch(e){}
+      } else if(ev.key === "AETH_MP_SOCIAL_" + currentSrvName){
+        handleIncomingRelayMessage(ev.newValue);
+      }
+    });
   }
-  if(!url){
-    MP_STATE.wsUrl = "";
-    MP_STATE.wsStatus = "Local / Onglets";
-    return;
+
+  if(!window.__AETH_MP_UNLOAD_BOUND){
+    window.__AETH_MP_UNLOAD_BOUND = true;
+    window.addEventListener("beforeunload", ()=>{
+      const leaveMsg = { type: "AETH_PEER_LEAVE", id: MP_STATE.clientId, srv: currentSrvName };
+      try{ if(MP_STATE.channel) MP_STATE.channel.postMessage(leaveMsg); } catch(e){}
+      try{ if(MP_STATE.ws && MP_STATE.ws.readyState === WebSocket.OPEN) MP_STATE.ws.send(JSON.stringify(leaveMsg)); } catch(e){}
+    });
   }
+
+  if(!MP_STATE.ws && !relayManualDisconnect){
+    connectMultiplayerRelay(MP_STATE.wsUrl || DEFAULT_RELAY_WSS, true);
+  }
+
+  renderZoneChat();
+  broadcastRealtimePeer(true);
+}
+
+function connectMultiplayerRelay(url, silent=false){
+  const targetUrl = (url || DEFAULT_RELAY_WSS).trim();
+  if(!targetUrl) return;
+  relayManualDisconnect = false;
+  if(relayReconnectTimer){ clearTimeout(relayReconnectTimer); relayReconnectTimer = null; }
+  MP_STATE.wsUrl = targetUrl;
   try{
-    MP_STATE.wsUrl = url;
+    if(MP_STATE.ws){
+      MP_STATE.ws.onclose = null;
+      MP_STATE.ws.close();
+    }
     MP_STATE.wsStatus = "Connexion...";
-    const socket = new WebSocket(url);
+    const socket = new WebSocket(targetUrl);
     MP_STATE.ws = socket;
     socket.onopen = () => {
-      MP_STATE.wsStatus = "Connecté (WebSocket)";
-      if(!silent) toast("🟢 Relais multijoueur connecté");
+      MP_STATE.wsStatus = "Connecté";
+      if(!silent) toast("🌐 Relais multijoueur connecté !");
       broadcastRealtimePeer(true);
     };
-    socket.onmessage = ev => handleIncomingRelayMessage(ev.data);
-    socket.onclose = () => {
-      MP_STATE.wsStatus = "Reconnexion auto...";
-      scheduleRelayReconnect();
+    socket.onmessage = ev => {
+      handleIncomingRelayMessage(ev.data);
     };
     socket.onerror = () => {
-      MP_STATE.wsStatus = "Reconnexion auto...";
+      MP_STATE.wsStatus = "Hors ligne";
     };
-  } catch(err){
-    MP_STATE.wsStatus = "Reconnexion auto...";
+    socket.onclose = () => {
+      MP_STATE.wsStatus = "Reconnexion...";
+      scheduleRelayReconnect();
+    };
+  } catch(e){
+    MP_STATE.wsStatus = "Erreur";
     scheduleRelayReconnect();
   }
 }
 
-function initRealtimeMultiplayer(){
-  if(MP_STATE.channel){
-    try{ MP_STATE.channel.close(); } catch(e){}
-    MP_STATE.channel = null;
-  }
-  if(typeof BroadcastChannel !== "undefined"){
-    try{
-      MP_STATE.channel = new BroadcastChannel(getMpChannelName(currentSrvName));
-      MP_STATE.channel.onmessage = ev => {
-        const msg = ev && ev.data;
-        if(!msg) return;
-        if(msg.type === "AETH_PEER_ENC" && msg.enc){
-          ingestPeerEncryptedFrame(msg.enc, msg.srv);
-        } else if(msg.type === "AETH_ZONE_CHAT" && msg.enc){
-          ingestZoneChatEncrypted(msg.enc, msg.srv);
-        } else if(msg.type && (msg.type.startsWith("AETH_PARTY_") || msg.type.startsWith("AETH_TRADE_"))){
-          handleIncomingRelayMessage(JSON.stringify(msg));
-        }
-      };
-    } catch(e){}
-  }
-  broadcastRealtimePeer(true);
-  if(!relayManualDisconnect){
-    connectMultiplayerRelay(MP_STATE.wsUrl || DEFAULT_RELAY_WSS, true);
-  }
-}
-
-window.addEventListener("storage", ev => {
-  if(!ev || !ev.key || !ev.newValue) return;
-  const prefix = "AETH_MP_PULSE_";
-  const chatPrefix = "AETH_MP_CHAT_";
-  const socialPrefix = "AETH_MP_SOCIAL_";
-  if(ev.key.startsWith(prefix)){
-    const srvName = ev.key.slice(prefix.length);
-    if(srvName === currentSrvName){
-      try{
-        const obj = JSON.parse(ev.newValue);
-        if(obj && obj.id !== MP_STATE.clientId && obj.enc){
-          ingestPeerEncryptedFrame(obj.enc, srvName);
-        }
-      } catch(e){}
-    }
-  } else if(ev.key.startsWith(chatPrefix)){
-    const srvName = ev.key.slice(chatPrefix.length);
-    if(srvName === currentSrvName){
-      try{
-        const obj = JSON.parse(ev.newValue);
-        if(obj && obj.enc){
-          ingestZoneChatEncrypted(obj.enc, srvName);
-        }
-      } catch(e){}
-    }
-  } else if(ev.key.startsWith(socialPrefix)){
-    const srvName = ev.key.slice(socialPrefix.length);
-    if(srvName === currentSrvName){
-      handleIncomingRelayMessage(ev.newValue);
-    }
-  }
-});
-
-window.addEventListener("beforeunload", () => {
-  if(!P || !gameOn) return;
+function disconnectMultiplayerRelay(){
+  relayManualDisconnect = true;
+  if(relayReconnectTimer){ clearTimeout(relayReconnectTimer); relayReconnectTimer = null; }
   try{
-    if(ACTIVE_ACCOUNT && !inC) saveGameAuto(true);
-    const bye = {
-      type: "AETH_PEER_LEAVE",
-      id: MP_STATE.clientId,
-      srv: currentSrvName
-    };
-    if(MP_STATE.channel) MP_STATE.channel.postMessage(bye);
-    if(MP_STATE.ws && MP_STATE.ws.readyState === WebSocket.OPEN) MP_STATE.ws.send(JSON.stringify(bye));
-  } catch(e){}
-});
-
-function pruneStalePeers(){
-  const now = Date.now();
-  for(const pid of Object.keys(MP_STATE.peers)){
-    const p = MP_STATE.peers[pid];
-    if(!p || (now - (p.seenAt || 0)) > 6500){
-      delete MP_STATE.peers[pid];
+    if(MP_STATE.ws){
+      MP_STATE.ws.onclose = null;
+      MP_STATE.ws.close();
     }
-  }
+  } catch(e){}
+  MP_STATE.ws = null;
+  MP_STATE.wsStatus = "Déconnecté";
+  toast("🔌 Relais multijoueur déconnecté.");
 }
 
 function getZonePeers(zoneId){
-  pruneStalePeers();
-  const zTarget = zoneId || cur;
-  return Object.values(MP_STATE.peers).filter(p => p.z === zTarget && (!p.srv || p.srv === currentSrvName));
+  const now = Date.now();
+  const list = [];
+  for(const [id, peer] of Object.entries(MP_STATE.peers)){
+    if(!peer || !peer.seenAt || (now - peer.seenAt > 6500)){
+      delete MP_STATE.peers[id];
+      continue;
+    }
+    if(peer.z === zoneId){
+      list.push(peer);
+    }
+  }
+  return list;
+}
+
+function drawChatBubble(c, x, y, text){
+  if(!text) return;
+  const label = String(text).slice(0, 44);
+  c.save();
+  c.font = "bold 10px sans-serif";
+  const w = Math.min(220, Math.max(44, c.measureText(label).width + 14));
+  const bx = Math.max(8, Math.min(W - w - 8, x - w / 2));
+  const by = Math.max(8, y);
+  c.fillStyle = "rgba(255,252,240,0.96)";
+  c.strokeStyle = "#2b2118";
+  c.lineWidth = 1.5;
+  c.fillRect(bx, by, w, 18);
+  c.strokeRect(bx, by, w, 18);
+  c.fillStyle = "#16120e";
+  c.textAlign = "center";
+  c.fillText(label, bx + w / 2, by + 12);
+  c.restore();
 }
 
 function drawMultiplayerPeers(c){
   if(!MP_STATE.enabled || !P || !gameOn) return;
-  const peersHere = getZonePeers(cur);
-  peersHere.forEach(peer => {
+  const now = Date.now();
+  if(MP_STATE.myBubble){
+    if(now > MP_STATE.myBubble.until){
+      MP_STATE.myBubble = null;
+    } else {
+      drawChatBubble(c, P.x, P.y - 84, MP_STATE.myBubble.text);
+    }
+  }
+  const peers = getZonePeers(cur);
+  if(!peers.length) return;
+  peers.forEach(peer => {
     const px = peer.x;
     const py = peer.y;
-    const pCls = CL[peer.cls] ? peer.cls : "Iop";
-    const pCol = peer.col || CL[pCls].c || "#5dade2";
-    const pEq = {};
-    const animTick = peer.atk ? 8 : (peer.mv ? tick : Math.floor(tick * 0.5));
-    const animState = peer.atk ? "atk" : (peer.mv ? "walk" : "idle");
-    const scale = inC ? 1.05 : 0.96;
-
+    const stateAnim = peer.atk ? "atk" : (peer.mv ? "walk" : "idle");
+    hero(c, px, py, peer.cls || "Iop", peer.col || "#5dade2", peer.eq || {}, peer.atk ? 8 : tick, stateAnim, peer.face ? 1 : 0, inC ? 1.05 : 1);
     c.save();
-    hero(c, px, py, pCls, pCol, pEq, animTick, animState, peer.face ? 1 : 0, scale);
-    c.font = "bold 11px sans-serif";
+    c.font = "bold 10px sans-serif";
     c.textAlign = "center";
     c.fillStyle = "#85c1e9";
     c.shadowColor = "#000";
     c.shadowBlur = 3;
-    const tag = (peer.name || pCls) + " · Niv." + (peer.lv || 1) + (peer.inC ? " ⚔️" : "");
-    c.fillText(tag, px, py - 66);
-    if(peer.mhp > 0){
-      c.fillStyle = "rgba(0,0,0,0.7)";
-      c.fillRect(px - 18, py - 61, 36, 4);
-      c.fillStyle = "#2ecc71";
-      c.fillRect(px - 18, py - 61, 36 * Math.max(0, Math.min(1, (peer.hp || 1) / peer.mhp)), 4);
-    }
-    if(peer.chatTxt && peer.chatUntil && Date.now() < peer.chatUntil){
-      c.font = "bold 11px sans-serif";
-      const bw = Math.min(220, c.measureText(peer.chatTxt).width + 14);
-      rc(c, px - bw/2, py - 94, bw, 20, "rgba(255,255,255,0.95)");
-      c.strokeStyle = "#2980b9";
-      c.lineWidth = 1.5;
-      c.strokeRect(px - bw/2, py - 94, bw, 20);
-      c.fillStyle = "#111";
-      c.shadowBlur = 0;
-      c.fillText(peer.chatTxt, px, py - 80);
+    const tag = (peer.name || peer.cls || "Joueur") + " (Niv." + (peer.lv || 1) + ")" + (peer.inC ? " ⚔️" : "");
+    c.fillText(tag, px, py - 64);
+    if(peer.inC && !inC){
+      c.fillStyle = "#f7dc6f";
+      c.font = "bold 9px sans-serif";
+      c.fillText("[Clic : Rejoindre combat]", px, py - 75);
     }
     c.restore();
+    if(peer.chatTxt){
+      if(!peer.chatUntil || now > peer.chatUntil){
+        peer.chatTxt = null;
+      } else {
+        drawChatBubble(c, px, py - (peer.inC ? 92 : 82), peer.chatTxt);
+      }
+    }
   });
-  if(MP_STATE.myBubble && Date.now() < MP_STATE.myBubble.until){
-    c.save();
-    c.font = "bold 11px sans-serif";
-    c.textAlign = "center";
-    const bw = Math.min(220, c.measureText(MP_STATE.myBubble.text).width + 14);
-    const by = inC ? P.y - 108 : P.y - 84;
-    rc(c, P.x - bw/2, by, bw, 20, "rgba(255,250,230,0.96)");
-    c.strokeStyle = "#d4af37";
-    c.lineWidth = 1.5;
-    c.strokeRect(P.x - bw/2, by, bw, 20);
-    c.fillStyle = "#111";
-    c.fillText(MP_STATE.myBubble.text, P.x, by + 14);
-    c.restore();
-  }
 }
 
-function si(){currentSrvName=$("srv").value;SV=SRV[currentSrvName];$("sinfo").textContent=SV.t;renderMenuSaveBox()}
-function cc(){const c=CL[$("cls").value];$("col").value=c.c;$("cd").textContent=c.d}
-function start(){
-if(!ACTIVE_ACCOUNT){setAuthMode("login");refreshAccountUI();return toast("Connecte-toi ou crée un compte d’abord !");}
-const c=$("cls").value;
-const rawName=(($("charName")&&$("charName").value)||"").trim();
-const chName = rawName || (c + "_" + R(10,99));
-ACTIVE_CHAR_ID = "ch_" + Date.now() + "_" + R(100,999);
-P={name:chName,ownerPseudo:ACTIVE_ACCOUNT.pseudo.toLowerCase(),cls:c,col:$("col").value,x:100,y:230,tx:100,ty:230,lv:1,xp:0,gold:SV.g,eq:{head:0,cape:0,weapon:0,amulet:0},inv:{potion:2},face:1,atk:0,sp:"hit",mv:0,gx:2,gy:4,pa:6,pm:3};
-P.hp=maxHp();$("menu").classList.add("hidden");$("game").classList.remove("hidden");
-cv=$("cv");cx=cv.getContext("2d");cx.imageSmoothingEnabled=false;cv.onclick=click;
-cv.onmousemove=e=>{const r=cv.getBoundingClientRect();mxHover=(e.clientX-r.left)*W/r.width;myHover=(e.clientY-r.top)*H/r.height;cv.style.cursor=getHoverDir(cur)?"pointer":"default"};
-cv.onmouseleave=()=>{mxHover=null;myHover=null;cv.style.cursor="default"};initWorldGrid();VZ["sanct"]=1;gameOn=1;initRealtimeMultiplayer();enter("sanct",100,230);syncCurrentCharToAccount(true);saveGameAuto(true);setTimeout(()=>talk(NP.eldrin),400)}
-document.onkeydown=e=>{if(!gameOn)return;const tag=(document.activeElement&&document.activeElement.tagName)||"";if(tag=="INPUT"||tag=="TEXTAREA"){if(e.key=="Escape")document.activeElement.blur();return;}if(e.key=="Escape"){hidePeerMenu();closeWin();}else if(!inC){if(e.key=="i")invW();if(e.key=="q")qW();if(e.key=="a")aW();if(e.key=="m")wmap();if(e.key=="f")forge();if(e.key=="d")djW();else if(e.key=="s")saveW()}};
-for(const k in CL)$("cls").innerHTML+=`<option value="${k}">${k} — ${CL[k].d.split(":")[0]}</option>`;
+// ---------- démarrage
+function si(){const v=$("srv").value;currentSrvName=v;SV=SRV[v];$("sinfo").textContent=SV.t;renderMenuSaveBox()}
+function cc(){const k=$("cls").value;$("cd").textContent=CL[k].d;$("col").value=CL[k].c}
+for(const k in CL){const o=document.createElement("option");o.value=k;o.textContent=k;$("cls").appendChild(o)}
 si();cc();
-const lastAccKey = localStorage.getItem(ACC_SESSION_KEY);
-if(lastAccKey){
-  const db = loadAccountsDb();
-  if(db && db[lastAccKey]){
-    ACTIVE_ACCOUNT = db[lastAccKey];
-    if(!Array.isArray(ACTIVE_ACCOUNT.chars)) ACTIVE_ACCOUNT.chars = [];
+setInterval(()=>draw(),50);
+
+(function restoreAccountSessionOnBoot(){
+  try{
+    const savedPseudo = localStorage.getItem(ACC_SESSION_KEY);
+    if(savedPseudo){
+      const db = loadAccountsDb();
+      const acc = db[savedPseudo.toLowerCase()];
+      if(acc){
+        if(!Array.isArray(acc.chars)) acc.chars = [];
+        ACTIVE_ACCOUNT = acc;
+      }
+    }
+  } catch(e){}
+  refreshAccountUI();
+})();
+
+function start(){
+  if(!ACTIVE_ACCOUNT){
+    return toast("🔒 Connecte-toi ou crée un compte d’abord !");
   }
+  const c=$("cls").value;
+  const chosenName=(($("charName")&&$("charName").value)||"").trim()||c;
+  currentSrvName=$("srv").value;
+  SV=SRV[currentSrvName];
+  ensureServerLiveState(currentSrvName);
+  initWorldGrid();
+  P={name:chosenName,cls:c,col:$("col").value,lv:1,xp:0,gold:SV.g,hp:CL[c].hp,pa:6,pm:CL[c].pm,x:120,y:260,tx:120,ty:260,face:1,mv:0,atk:0,sp:"hit",eq:{head:0,cape:0,weapon:0,amulet:0},inv:{potion:2}};
+  ACTIVE_CHAR_ID="ch_"+Date.now()+"_"+R(100,999);
+  $("menu").classList.add("hidden");$("game").classList.remove("hidden");
+  cv=$("cv");cx=cv.getContext("2d");cx.imageSmoothingEnabled=false;
+  cv.onclick=click;
+  cv.onmousemove=e=>{const r=cv.getBoundingClientRect();mxHover=(e.clientX-r.left)*W/r.width;myHover=(e.clientY-r.top)*H/r.height;cv.style.cursor=getHoverDir(cur)?"pointer":"default"};
+  cv.onmouseleave=()=>{mxHover=null;myHover=null;cv.style.cursor="default"};
+  gameOn=1;initRealtimeMultiplayer();enter("sanct",120,260);saveGameAuto(true);requestAnimationFrame(loop)
 }
-refreshAccountUI();
-requestAnimationFrame(loop);
 </script></body></html>
