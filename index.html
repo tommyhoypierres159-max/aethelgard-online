@@ -52,6 +52,10 @@ h3,h4{color:#d4af37;margin:6px 0}
 .zone-chat-input{display:flex;gap:5px}
 .zone-chat-input input{flex:1;padding:4px 7px;background:#2b241e;color:#fff;border:1px solid #8c7355;font-size:12px}
 .zone-chat-input button{padding:4px 10px;font-size:11px}
+.party-strip{width:min(700px,100%);margin:4px auto;background:rgba(24,19,15,.92);border:1px solid #7d623b;border-radius:4px;padding:5px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px;text-align:left}
+.party-chip{display:inline-flex;align-items:center;gap:5px;background:#2b221a;border:1px solid #8c7355;border-radius:3px;padding:2px 7px;margin-right:4px}
+#peerCtxMenu{position:absolute;z-index:12;background:#1c1612;border:2px solid #d4af37;box-shadow:0 6px 14px rgba(0,0,0,.85);padding:6px;border-radius:5px;min-width:190px;text-align:left}
+#peerCtxMenu button{display:block;width:100%;text-align:left;margin:3px 0;font-size:11px}
 </style></head><body>
 <div id="menu" class="pn" style="max-width:540px">
 <h1>AETHELGARD ONLINE</h1>
@@ -70,7 +74,7 @@ h3,h4{color:#d4af37;margin:6px 0}
 
 <div id="accountSessionPanel" class="hidden" style="background:#1b1612;border:2px solid #d4af37;padding:10px;border-radius:5px;margin-bottom:12px">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-    <div><b class="g">👤 Compte : <span id="activePseudoLabel"></span></b> <small style="color:#aaa">(sauvegarde locale gratuite)</small></div>
+    <div><b class="g">👤 Compte : <span id="activePseudoLabel"></span></b> <small style="color:#2ecc71">● Sauvegarde auto personnelle active</small></div>
     <button onclick="logoutAccount()" style="background:#7b241c;font-size:11px">🚪 Déconnexion</button>
   </div>
   <div id="charListBox" style="margin-bottom:10px"></div>
@@ -87,9 +91,10 @@ h3,h4{color:#d4af37;margin:6px 0}
 </div>
 </div>
 <div id="game" class="hidden">
-<div id="gc"><canvas id="cv" width="920" height="520"></canvas><div id="win" class="hidden"><button class="x" onclick="closeWin()">✕</button><div id="wc"></div></div><div id="toast"></div></div>
+<div id="gc"><canvas id="cv" width="920" height="520"></canvas><div id="peerCtxMenu" class="hidden"></div><div id="win" class="hidden"><button class="x" onclick="closeWin()">✕</button><div id="wc"></div></div><div id="toast"></div></div>
 <div id="cb" class="dofus-cb hidden"><div id="cs" class="dofus-gauges"></div><div id="sb" class="d-spells"></div><button class="d-end" onclick="endTurn()">FIN DE<br>TOUR ⌛</button></div>
 <div id="hud" class="bar"></div>
+<div id="partyBar" class="party-strip"></div>
 <div id="zoneChatBox" class="zone-chat">
   <div class="zone-chat-head">
     <span>💬 <b>Tchat de Zone</b> · <span id="zcZoneLabel" style="color:#85c1e9">Sanctuaire</span> <small id="zcCountLabel" style="color:#aaa">(1 joueur)</small></span>
@@ -1027,7 +1032,7 @@ if(!inC){for(const k in NP){const n=NP[k];if(n.z!=cur||k=="eldrin")continue;if(n
 const x=Z[cur].x;let n=null;
 if(x.w&&P.x<14){n=x.w;enter(n,W-40,P.y)}else if(x.e&&P.x>W-14){enter(x.e,40,P.y)}else if(x.n&&P.y<58){enter(x.n,P.x,H-20)}else if(x.s&&P.y>H-8){enter(x.s,P.x,70)}
 if(tick%90==0&&P.hp<maxHp())P.hp++}
-if(tick%20==0){ui();syncRealtimeEncryptedState();const cLbl=$("zcCountLabel");if(cLbl){const pc=getZonePeers(cur).length+1;cLbl.textContent=`(${pc} joueur${pc>1?"s":""} ici)`;}}
+if(tick%20==0){ui();renderPartyBar();syncRealtimeEncryptedState();const cLbl=$("zcCountLabel");if(cLbl){const pc=getZonePeers(cur).length+1;cLbl.textContent=`(${pc} joueur${pc>1?"s":""} ici)`;}}
 if(tick%4==0)broadcastRealtimePeer(false);
 for(let i=dmgT.length-1;i>=0;i--){const t=dmgT[i];t.y-=.8;t.a-=.02;if(t.a<=0)dmgT.splice(i,1)}}
 function draw(){
@@ -1055,13 +1060,16 @@ if(!inC&&Z[cur].u){const g=c.createRadialGradient(P.x,P.y-20,60,P.x,P.y-20,270);
 dmgT.forEach(t=>{c.save();c.globalAlpha=Math.max(0,t.a);c.fillStyle=t.c;c.font="bold 18px sans-serif";c.textAlign="center";c.shadowColor="#000";c.shadowBlur=4;c.fillText(t.t,t.x,t.y);c.restore()})}
 function loop(){upd();draw();requestAnimationFrame(loop)}
 // ---------- monde
-function enter(z,x,y){cur=z;P.x=P.tx=x;P.y=P.ty=y;const d=Z[z];checkRespawns();
+function enter(z,x,y){hidePeerMenu();cur=z;P.x=P.tx=x;P.y=P.ty=y;const d=Z[z];checkRespawns();
 if(!d.mo){d.mo=spawnZoneMobs(z)}
 if(!d.no){d.no=d.gen?[0,1,2,3].map(i=>({x:220+i*185,y:430-i%2*55,k:["Bois","Minerai","Fibre","Pierre"][(d.sd+i)%4],ok:1,rt:0})):[]}
 if(d.gen&&!NP["b_"+z])NP["b_"+z]={id:"b_"+z,n:"Intendant de zone",z,x:70,y:330,b:[70,70,330,330],c:"#5c4028",h:"#d4af37",l:["Plus de missions ici."],w:0,o:0,tx:70,ty:330,tx0:70,ty0:330};
-VZ[z]=1;if(z!="sanct"){S.z[z]=1;toast("📍 "+d.n)}checkAch();ui();renderZoneChat();saveGameAuto(false);broadcastRealtimePeer(true);}
+VZ[z]=1;if(z!="sanct"){S.z[z]=1;toast("📍 "+d.n)}checkAch();ui();renderPartyBar();renderZoneChat();saveGameAuto(false);broadcastRealtimePeer(true);}
 function click(e){const r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)*W/r.width,my=(e.clientY-r.top)*H/r.height;
 if(inC)return cclick(mx,my);
+hidePeerMenu();
+const peer=getZonePeers(cur).find(p=>Math.abs(mx-p.x)<22&&my>p.y-58&&my<p.y+8);
+if(peer)return openPeerContextMenu(peer,e);
 const m=(Z[cur].mo||[]).find(m=>m.alive&&Math.abs(mx-m.x)<28&&my>m.y-50&&my<m.y+8);if(m)return fight(m);const nd=(Z[cur].no||[]).find(n=>n.ok&&Math.abs(mx-n.x)<24&&Math.abs(my-n.y)<24);if(nd)return gather(nd);
 const n=Object.values(NP).find(n=>n.z==cur&&Math.abs(mx-n.x)<22&&my>n.y-58&&my<n.y+8);if(n)return talk(n);
 const djHere = getDungeonAtZone(cur);
@@ -1076,7 +1084,7 @@ const x=Z[cur].x,hd=getHoverDir(cur);
 if(hd=="n"){P.tx=mx;P.ty=40}else if(hd=="s"){P.tx=mx;P.ty=H+10}else if(hd=="w"){P.tx=0;P.ty=my}else if(hd=="e"){P.tx=W+10;P.ty=my}
 else{P.tx=Math.max(8,Math.min(W-8,mx));P.ty=Math.max(x.n?10:58,Math.min(H-4,my))}}
 // ---------- fenêtres
-function win(h){$("wc").innerHTML=h;$("win").classList.remove("hidden")}
+function win(h){hidePeerMenu();$("wc").innerHTML=h;$("win").classList.remove("hidden")}
 function closeWin(){$("win").classList.add("hidden")}
 function dlg(n,t,b=[]){B=b.map(x=>x[1]);win(`<h3>${n.n}</h3><p>${t}</p>`+b.map((x,i)=>`<button onclick="B[${i}]()">${x[0]}</button> `).join(""))}
 function eld(){const n=NP.eldrin;
@@ -1172,16 +1180,15 @@ function isCellOccupied(q,r,ignoreId=null){
   if(P.gx==q&&P.gy==r)return true;
   return ENEMIES.some(e=>e.alive&&e._cid!==ignoreId&&e.gx==q&&e.gy==r);
 }
-function fight(m){
-  if(inC||!m.alive)return;
-  const grp=getMobGroup(cur,m);
+function enterArenaWithMobs(mobList, isJoinExisting=false){
+  if(!mobList || !mobList.length) return;
   inC=1;W=700;H=400;cv.width=W;cv.height=H;cx.imageSmoothingEnabled=false;
   $("gc").classList.add("combat-mode");
   const slots=[[11,4],[12,2],[12,6],[10,3],[10,5]];
-  ENEMIES=grp.map((srcMob,idx)=>{
+  ENEMIES=mobList.map((srcMob,idx)=>{
     const spc=monSpec(srcMob.k), sl=slots[idx]||[11,4];
-    srcMob.hp=Math.max(srcMob.hp,spc.hp);
-    const e={
+    srcMob.hp=Math.max(1, Math.min(spc.hp, srcMob.hp || spc.hp));
+    return {
       ...srcMob,
       _src:srcMob,
       _cid:idx+1,
@@ -1195,14 +1202,37 @@ function fight(m){
       maxPm:spc.pm||2,
       hit:0
     };
-    return e;
   });
-  E=ENEMIES[0];
+  E=ENEMIES.find(x=>x.alive)||ENEMIES[0];
   turn="p";P.gx=2;P.gy=4;P.x=P.gx*T+25;P.y=P.gy*T+40;P.face=1;P.pa=maxPa();P.pm=CL[P.cls].pm;
   $("cb").classList.remove("hidden");
-  rollCombatChallenge();
-  if(ENEMIES.length>1)toast("⚔️ Combat de groupe : "+ENEMIES.length+" monstres !");
+  if(!isJoinExisting) rollCombatChallenge();
+  if(ENEMIES.length>1)toast((isJoinExisting?"🛡️ Tu rejoins le combat (" : "⚔️ Combat de groupe : ")+ENEMIES.length+" monstres !");
+  else if(isJoinExisting)toast("🛡️ Tu rejoins le combat en cours !");
   ui();
+  broadcastRealtimePeer(true);
+}
+function fight(m){
+  if(inC||!m.alive)return;
+  const grp=getMobGroup(cur,m);
+  enterArenaWithMobs(grp, false);
+}
+function joinPeerCombat(peerId){
+  if(inC) return toast("Tu es déjà en combat !");
+  const peer = MP_STATE.peers[peerId];
+  if(!peer) return toast("Ce joueur n’est plus disponible.");
+  if(peer.z !== cur) return toast("Rejoins d’abord sa zone (" + ((Z[peer.z]&&Z[peer.z].n)||peer.z) + ") !");
+  const d = Z[cur] || {};
+  if(!d.mo || !d.mo.length) d.mo = spawnZoneMobs(cur);
+  let aliveMobs = (d.mo || []).filter(m=>m.alive);
+  if(!aliveMobs.length){
+    const fallbackKey = (d.m && d.m[0]) || "poutchf";
+    const spc = monSpec(fallbackKey);
+    const fresh = { k:fallbackKey, x:460, y:260, hp:spc.hp, alive:1, hit:0, rt:0, grp:1, leader:1, tag:"Renfort" };
+    d.mo.push(fresh);
+    aliveMobs = [fresh];
+  }
+  enterArenaWithMobs(aliveMobs.slice(0, 5), true);
 }
 function cclick(mx,my){
   if(turn!="p")return;const tx=mx/T|0,ty=my/T|0;
@@ -1368,7 +1398,7 @@ function endTurn(){
   }
   setTimeout(nextMob,450);
 }
-function endC(){ACTIVE_CHALL=null;inC=0;ENEMIES=[];curIdx=0;W=920;H=520;cv.width=W;cv.height=H;cx.imageSmoothingEnabled=false;$("gc").classList.remove("combat-mode");$("cb").classList.add("hidden");P.x=P.tx=140;P.y=P.ty=300;P.atk=0}
+function endC(){ACTIVE_CHALL=null;inC=0;ENEMIES=[];curIdx=0;W=920;H=520;cv.width=W;cv.height=H;cx.imageSmoothingEnabled=false;$("gc").classList.remove("combat-mode");$("cb").classList.add("hidden");P.x=P.tx=140;P.y=P.ty=300;P.atk=0;broadcastRealtimePeer(true)}
 function winC(){
   const lastPa = ACTIVE_CHALL ? ACTIVE_CHALL.lastPaCost : 0;
   const chRes = evaluateChallengeOnWin(lastPa);
@@ -1417,7 +1447,7 @@ function lose(){
 // ---------- interface
 function sel(k){const s=SP.find(x=>x.k==k);if(P.lv<s.lv)return toast("Niveau "+s.lv+" requis !");P.sp=k;ui()}
 function hud(){const m=maxHp(),xn=P.lv>=100?PX():xpn(P.lv),xv=P.lv>=100?P.px||0:P.xp,o=(c,v,t)=>`<div class=orb style="--c:${c}"><b>${v}</b><small>${t}</small></div>`;
-$("hud").innerHTML=`<div class=orbs>${o("#c0392b",P.hp,"PV / "+m)}${inC?o("#2980b9",P.pa,"PA")+o("#27ae60",P.pm,"PM"):o("#d4af37",P.gold,"Oryons")}</div><div class=mid><div class=nm>${P.cls} · Niv. ${P.lv} <span>${inC?"Arène tactique":Z[cur].n}</span></div><div class=xb><i style="width:${100*xv/xn}%"></i><em>${P.lv>=100?"Paragon "+(P.par||0)+" · ":"XP "}${Math.round(xv)}/${xn}</em></div><div class=st>⚔️ Dégâts ${dr()} · ❤️ ${m} PV · 🔮 ${P.gold}</div></div><div class=menu><button onclick="invW()">🎒<small>Sac</small></button><button onclick="qW()">📜<small>Quêtes</small></button><button onclick="aW()">🏆<small>Succès</small></button><button onclick="wmap()">🗺️<small>Carte</small></button><button onclick="forge()">⚒️<small>Forge</small></button><button onclick="djW()">🏰<small>Donjons</small></button><button onclick="saveW()">💾<small>Save</small></button><button onclick="returnToCharacterSelect()">👥<small>Persos</small></button><button onclick="srvW()">🌐<small>Serveurs</small></button></div>`}
+$("hud").innerHTML=`<div class=orbs>${o("#c0392b",P.hp,"PV / "+m)}${inC?o("#2980b9",P.pa,"PA")+o("#27ae60",P.pm,"PM"):o("#d4af37",P.gold,"Oryons")}</div><div class=mid><div class=nm>${P.name||P.cls} · ${P.cls} · Niv. ${P.lv} <span>${inC?"Arène tactique":Z[cur].n}</span></div><div class=xb><i style="width:${100*xv/xn}%"></i><em>${P.lv>=100?"Paragon "+(P.par||0)+" · ":"XP "}${Math.round(xv)}/${xn}</em></div><div class=st>⚔️ Dégâts ${dr()} · ❤️ ${m} PV · 🔮 ${P.gold}</div></div><div class=menu><button onclick="invW()">🎒<small>Sac</small></button><button onclick="qW()">📜<small>Quêtes</small></button><button onclick="aW()">🏆<small>Succès</small></button><button onclick="wmap()">🗺️<small>Carte</small></button><button onclick="forge()">⚒️<small>Forge</small></button><button onclick="djW()">🏰<small>Donjons</small></button><button onclick="saveW()">💾<small>Save</small></button><button onclick="returnToCharacterSelect()">👥<small>Persos</small></button><button onclick="srvW()">🌐<small>Serveurs</small></button></div>`}
 function ui(){if(!P)return;hud();
 ($("hudx")||{}).innerHTML=`<span><b>${P.cls}</b> Niv. ${P.lv} <span class=xp><i style="width:${100*P.xp/(80+P.lv*40)}%"></i></span></span><span class=pv>PV ${P.hp}/${maxHp()}</span><span class=g>${P.gold} Oryons 🔮</span><span>${inC?"Arène tactique ⚔️":Z[cur].n}</span><span><button onclick="invW()">🎒</button> <button onclick="qW()">📜</button> <button onclick="aW()">🏆</button></span>`;
 if(inC){const mh=maxHp();
@@ -1433,7 +1463,8 @@ let currentSrvName = "Aethelgard";
 let lastAutoSaveAt = 0;
 
 function getSaveKey(srvName){
-  return SAVE_PREFIX + (srvName || currentSrvName || "Aethelgard");
+  const accTag = (ACTIVE_ACCOUNT && ACTIVE_ACCOUNT.pseudo) ? ("ACC_" + ACTIVE_ACCOUNT.pseudo.toLowerCase() + "_") : "GUEST_";
+  return SAVE_PREFIX + accTag + (srvName || currentSrvName || "Aethelgard");
 }
 
 function serializeGameState(){
@@ -1441,6 +1472,7 @@ function serializeGameState(){
   ensureZoneMobAchievements();
   const payload = {
     v: 1,
+    ownerPseudo: (ACTIVE_ACCOUNT && ACTIVE_ACCOUNT.pseudo) ? ACTIVE_ACCOUNT.pseudo.toLowerCase() : null,
     savedAt: new Date().toISOString(),
     srvName: currentSrvName,
     P: { ...P, eq: { ...(P.eq || {}) }, inv: { ...(P.inv || {}) } },
@@ -1494,6 +1526,10 @@ function decodeSaveCode(rawText){
 
 function applyGameState(payload, silent=false){
   if(!payload || !payload.P) return false;
+  if(payload.ownerPseudo && (!ACTIVE_ACCOUNT || ACTIVE_ACCOUNT.pseudo.toLowerCase() !== payload.ownerPseudo)){
+    toast("🔒 Ce personnage appartient au compte « " + payload.ownerPseudo + " ». Connecte-toi à ce compte !");
+    return false;
+  }
   if(payload.srvName && SRV[payload.srvName]){
     currentSrvName = payload.srvName;
     SV = SRV[currentSrvName];
@@ -1559,16 +1595,17 @@ function applyGameState(payload, silent=false){
 
 function saveGameAuto(force=false){
   if(!P || !gameOn || inC) return false;
+  if(!ACTIVE_ACCOUNT) return false;
   const now = Date.now();
-  if(!force && now - lastAutoSaveAt < 2500) return false;
+  if(!force && now - lastAutoSaveAt < 2000) return false;
   try{
     const payload = serializeGameState();
     if(!payload) return false;
     localStorage.setItem(getSaveKey(currentSrvName), JSON.stringify(payload));
-    localStorage.setItem(SAVE_PREFIX + "LAST_SRV", currentSrvName);
+    localStorage.setItem(SAVE_PREFIX + "LAST_SRV_" + ACTIVE_ACCOUNT.pseudo.toLowerCase(), currentSrvName);
     syncCurrentCharToAccount(force);
     lastAutoSaveAt = now;
-    if(force) toast("💾 Partie sauvegardée localement !");
+    if(force) toast("💾 Sauvegarde personnelle effectuée sur ton compte !");
     return true;
   } catch(err){
     return false;
@@ -1576,26 +1613,31 @@ function saveGameAuto(force=false){
 }
 
 function hasLocalSave(srvName){
+  if(!ACTIVE_ACCOUNT) return null;
   try{
     const raw = localStorage.getItem(getSaveKey(srvName || currentSrvName));
     if(!raw) return null;
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    if(parsed && parsed.ownerPseudo && parsed.ownerPseudo !== ACTIVE_ACCOUNT.pseudo.toLowerCase()) return null;
+    return parsed;
   } catch(err){
     return null;
   }
 }
 
 function continueLocalSave(srvName){
+  if(!ACTIVE_ACCOUNT) return toast("Connecte-toi à ton compte d’abord.");
   const targetSrv = srvName || $("srv").value || currentSrvName;
   const data = hasLocalSave(targetSrv);
-  if(!data) return toast("Aucune sauvegarde locale trouvée pour " + targetSrv + ".");
+  if(!data) return toast("Aucune sauvegarde personnelle trouvée pour " + targetSrv + ".");
   applyGameState(data);
 }
 
 function deleteLocalSave(srvName){
+  if(!ACTIVE_ACCOUNT) return toast("Connecte-toi à ton compte d’abord.");
   const targetSrv = srvName || currentSrvName;
   localStorage.removeItem(getSaveKey(targetSrv));
-  toast("🗑️ Sauvegarde locale supprimée (" + targetSrv + ").");
+  toast("🗑️ Sauvegarde personnelle supprimée (" + targetSrv + ").");
   if(!$("menu").classList.contains("hidden")) renderMenuSaveBox();
   else saveW();
 }
@@ -1627,10 +1669,12 @@ function downloadSaveJson(){
 }
 
 function importSaveFromBox(){
+  if(!ACTIVE_ACCOUNT) return toast("Connecte-toi à ton compte d’abord.");
   const ta = $("saveCodeBox");
   if(!ta || !ta.value.trim()) return toast("Colle un code ou JSON de sauvegarde d’abord.");
   try{
     const parsed = decodeSaveCode(ta.value);
+    parsed.ownerPseudo = ACTIVE_ACCOUNT.pseudo.toLowerCase();
     applyGameState(parsed);
     saveGameAuto(true);
   } catch(err){
@@ -1639,12 +1683,14 @@ function importSaveFromBox(){
 }
 
 function importSaveFileInput(ev){
+  if(!ACTIVE_ACCOUNT) return toast("Connecte-toi à ton compte d’abord.");
   const file = ev && ev.target && ev.target.files && ev.target.files[0];
   if(!file) return;
   const reader = new FileReader();
   reader.onload = () => {
     try{
       const parsed = decodeSaveCode(String(reader.result || ""));
+      parsed.ownerPseudo = ACTIVE_ACCOUNT.pseudo.toLowerCase();
       applyGameState(parsed);
       saveGameAuto(true);
     } catch(err){
@@ -1656,12 +1702,13 @@ function importSaveFileInput(ev){
 
 function saveW(){
   if(inC) return toast("Sauvegarde impossible en plein combat !");
+  if(!ACTIVE_ACCOUNT) return toast("Connecte-toi à ton compte pour sauvegarder.");
   saveGameAuto(true);
   const payload = serializeGameState();
   const code = payload ? encodeSaveCode(payload) : "";
   const dt = payload && payload.savedAt ? new Date(payload.savedAt).toLocaleString() : "Maintenant";
-  let h = `<h3>💾 Sauvegarde Locale (Gratuit · Sans serveur)</h3>`;
-  h += `<p><small>La sauvegarde automatique enregistre ta progression dans ton navigateur (<b>${currentSrvName}</b>) à chaque victoire, quête, succès ou changement de zone.<br>Dernière mise à jour : <span class="g">${dt}</span></small></p>`;
+  let h = `<h3>💾 Sauvegarde Personnelle (${ACTIVE_ACCOUNT.pseudo})</h3>`;
+  h += `<p><small>La sauvegarde automatique enregistre ta progression sur ton compte privé (<b>${currentSrvName}</b>) à chaque action.<br>Dernière mise à jour : <span class="g">${dt}</span></small></p>`;
   h += `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">`;
   h += `<button onclick="saveGameAuto(true);saveW()">💾 Sauvegarder maintenant</button>`;
   h += `<button onclick="copyExportSave()">📋 Exporter / Copier le code</button>`;
@@ -1679,13 +1726,13 @@ function saveW(){
 
 function renderMenuSaveBox(){
   const box = $("menuSaveBox");
-  if(!box) return;
+  if(!box || !ACTIVE_ACCOUNT) return;
   const srvSel = ($("srv") && $("srv").value) || "Aethelgard";
   const saveObj = hasLocalSave(srvSel);
   if(saveObj && saveObj.P){
     const when = saveObj.savedAt ? new Date(saveObj.savedAt).toLocaleString() : "";
     box.innerHTML = `<div style="background:#1b1612;border:1px solid #d4af37;padding:8px;margin-bottom:10px;border-radius:4px">
-      <div style="font-size:12px"><b class="g">💾 Sauvegarde trouvée (${srvSel})</b> — ${saveObj.P.cls} Niv.${saveObj.P.lv} · ${saveObj.P.gold||0} 🔮</div>
+      <div style="font-size:12px"><b class="g">💾 Sauvegarde personnelle (${srvSel})</b> — ${saveObj.P.cls} Niv.${saveObj.P.lv} · ${saveObj.P.gold||0} 🔮</div>
       <div style="font-size:10px;color:#bbb;margin:2px 0 6px">${when}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button onclick="continueLocalSave('${srvSel}')">▶ Continuer la partie</button>
@@ -1693,7 +1740,7 @@ function renderMenuSaveBox(){
       </div>
     </div>`;
   } else {
-    box.innerHTML = `<div style="font-size:11px;color:#aaa;margin-bottom:8px">Aucune sauvegarde locale sur <b>${srvSel}</b>.</div>`;
+    box.innerHTML = `<div style="font-size:11px;color:#aaa;margin-bottom:8px">Aucune sauvegarde personnelle sur <b>${srvSel}</b>.</div>`;
   }
 }
 
@@ -1803,9 +1850,17 @@ function submitAuth(){
 }
 
 function logoutAccount(){
+  if(P && gameOn && !inC && ACTIVE_ACCOUNT){
+    saveGameAuto(true);
+  }
+  gameOn = 0;
+  inC = 0;
+  P = null;
   ACTIVE_ACCOUNT = null;
   ACTIVE_CHAR_ID = null;
   localStorage.removeItem(ACC_SESSION_KEY);
+  if($("game")) $("game").classList.add("hidden");
+  if($("menu")) $("menu").classList.remove("hidden");
   if($("accPass")) $("accPass").value = "";
   refreshAccountUI();
 }
@@ -1819,6 +1874,7 @@ function syncCurrentCharToAccount(force=false){
   }
   const charRecord = {
     id: ACTIVE_CHAR_ID,
+    ownerPseudo: ACTIVE_ACCOUNT.pseudo.toLowerCase(),
     name: P.name || (P.cls + " Niv." + P.lv),
     srvName: currentSrvName,
     cls: P.cls,
@@ -1836,9 +1892,12 @@ function syncCurrentCharToAccount(force=false){
 }
 
 function playCharacter(charId){
-  if(!ACTIVE_ACCOUNT || !Array.isArray(ACTIVE_ACCOUNT.chars)) return;
+  if(!ACTIVE_ACCOUNT || !Array.isArray(ACTIVE_ACCOUNT.chars)) return toast("Connecte-toi d’abord à ton compte.");
   const ch = ACTIVE_ACCOUNT.chars.find(c => c.id === charId);
   if(!ch || !ch.state) return;
+  if(ch.ownerPseudo && ch.ownerPseudo !== ACTIVE_ACCOUNT.pseudo.toLowerCase()){
+    return toast("🔒 Ce personnage n’appartient pas à ce compte.");
+  }
   ACTIVE_CHAR_ID = ch.id;
   const ok = applyGameState(ch.state, true);
   if(ok){
@@ -1863,7 +1922,7 @@ function renderCharacterList(){
   const box = $("charListBox");
   if(!box || !ACTIVE_ACCOUNT) return;
   const chars = ACTIVE_ACCOUNT.chars || [];
-  let h = `<h4>🧙 Personnages de ${ACTIVE_ACCOUNT.pseudo} (${chars.length})</h4>`;
+  let h = `<h4>🧙 Personnages privés de ${ACTIVE_ACCOUNT.pseudo} (${chars.length})</h4>`;
   if(!chars.length){
     h += `<div style="font-size:11px;color:#bbb;background:#14110e;border:1px dashed #5c4a3b;padding:8px;border-radius:4px">Aucun personnage créé pour le moment. Choisis un nom, un serveur et une classe ci-dessous pour créer ton premier personnage.</div>`;
     box.innerHTML = h;
@@ -1903,6 +1962,13 @@ function refreshAccountUI(){
 
 function returnToCharacterSelect(){
   if(inC) return toast("Impossible en plein combat !");
+  if(!ACTIVE_ACCOUNT){
+    gameOn = 0;
+    if($("game")) $("game").classList.add("hidden");
+    if($("menu")) $("menu").classList.remove("hidden");
+    refreshAccountUI();
+    return;
+  }
   syncCurrentCharToAccount(true);
   saveGameAuto(true);
   gameOn = 0;
@@ -2056,7 +2122,7 @@ function switchServerLive(targetSrv){
   srvW();
 }
 
-// ---------- MODULE MULTIJOUEUR TEMPS RÉEL (AUTO-CONNEXION WEBSOCKET + AETH_BATCH + BROADCAST)
+// ---------- MODULE MULTIJOUEUR TEMPS RÉEL (AUTO-CONNEXION WEBSOCKET + GROUPE + ÉCHANGE + REJOINDRE COMBAT)
 const DEFAULT_RELAY_WSS = "wss://aethelgard-relay.onrender.com";
 let relayReconnectTimer = null;
 let relayManualDisconnect = false;
@@ -2075,8 +2141,376 @@ const MP_STATE = {
   chatCollapsed: false,
   lastSentAt: 0,
   totalRxPackets: 0,
-  totalTxPackets: 0
+  totalTxPackets: 0,
+  party: [],
+  pendingPartyInvites: [],
+  trade: null
 };
+
+function sendSocialEnvelope(obj){
+  if(!MP_STATE.enabled || !P || !gameOn) return;
+  const msg = { ...obj, srv: currentSrvName, ts: Date.now() };
+  try{ if(MP_STATE.channel) MP_STATE.channel.postMessage(msg); } catch(e){}
+  try{
+    localStorage.setItem("AETH_MP_SOCIAL_" + currentSrvName, JSON.stringify({ ...msg, _nonce: Math.random() }));
+  } catch(e){}
+  try{
+    if(MP_STATE.ws && MP_STATE.ws.readyState === WebSocket.OPEN){
+      MP_STATE.ws.send(JSON.stringify(msg));
+    }
+  } catch(e){}
+}
+
+// ---------- MENU CONTEXTUEL JOUEUR (GROUPE · ÉCHANGE · COMBAT)
+function hidePeerMenu(){
+  const m = $("peerCtxMenu");
+  if(m){ m.classList.add("hidden"); m.innerHTML = ""; }
+}
+
+function openPeerContextMenu(peer, ev){
+  const menu = $("peerCtxMenu");
+  const gc = $("gc");
+  if(!menu || !gc || !peer) return;
+  const gr = gc.getBoundingClientRect();
+  const left = Math.max(8, Math.min(gc.clientWidth - 205, (ev.clientX || (gr.left + 80)) - gr.left + 8));
+  const top = Math.max(8, Math.min(gc.clientHeight - 135, (ev.clientY || (gr.top + 80)) - gr.top + 8));
+  const inParty = MP_STATE.party.some(m => m.id === peer.id);
+  const safeName = escapeHtmlChat(peer.name || peer.cls || "Joueur");
+
+  let html = `<div style="font-size:11px;color:#f7dc6f;border-bottom:1px solid #5c4a3b;padding-bottom:4px;margin-bottom:4px"><b>${safeName}</b> <small style="color:#bbb">· Niv.${peer.lv||1} ${escapeHtmlChat(peer.cls||"")}</small></div>`;
+  if(inParty){
+    html += `<button onclick="hidePeerMenu();leaveParty('${peer.id}')">🚪 Retirer / Quitter groupe</button>`;
+  } else {
+    html += `<button onclick="hidePeerMenu();inviteToParty('${peer.id}')">👥 Inviter dans un groupe</button>`;
+  }
+  html += `<button onclick="hidePeerMenu();requestTradeWithPeer('${peer.id}')">🤝 Demander un échange</button>`;
+  if(peer.inC && !inC){
+    html += `<button onclick="hidePeerMenu();joinPeerCombat('${peer.id}')" style="background:#8e2418">⚔️ Rejoindre le combat</button>`;
+  }
+  html += `<button onclick="hidePeerMenu()" style="background:#3a3026;color:#ccc">✕ Fermer</button>`;
+
+  menu.innerHTML = html;
+  menu.style.left = left + "px";
+  menu.style.top = top + "px";
+  menu.classList.remove("hidden");
+}
+
+// ---------- SYSTÈME DE GROUPE (STYLE DOFUS)
+function inviteToParty(peerId){
+  const peer = MP_STATE.peers[peerId];
+  if(!peer) return toast("Joueur introuvable dans la zone.");
+  if(MP_STATE.party.some(m=>m.id===peerId)) return toast((peer.name||peer.cls) + " est déjà dans ton groupe.");
+  if(MP_STATE.party.length >= 4) return toast("Groupe complet (4 joueurs max).");
+  toast("📨 Invitation de groupe envoyée à " + (peer.name || peer.cls) + " !");
+  sendSocialEnvelope({
+    type: "AETH_PARTY_INVITE",
+    fromId: MP_STATE.clientId,
+    fromName: P.name || P.cls,
+    fromCls: P.cls,
+    fromLv: P.lv || 1,
+    toId: peerId
+  });
+}
+
+function handlePartyInvite(msg){
+  if(!msg || msg.toId !== MP_STATE.clientId || !P || !gameOn) return;
+  if(MP_STATE.party.some(m=>m.id===msg.fromId)) return;
+  if(MP_STATE.pendingPartyInvites.some(x=>x.fromId===msg.fromId)) return;
+  MP_STATE.pendingPartyInvites.push(msg);
+  toast("👥 Invitation de groupe de " + (msg.fromName || msg.fromCls) + " (Niv." + (msg.fromLv||1) + ") !");
+  renderPartyBar();
+}
+
+function acceptPartyInvite(fromId){
+  const idx = MP_STATE.pendingPartyInvites.findIndex(x=>x.fromId===fromId);
+  const inv = idx >= 0 ? MP_STATE.pendingPartyInvites[idx] : null;
+  if(idx >= 0) MP_STATE.pendingPartyInvites.splice(idx, 1);
+  if(!inv) return;
+  if(!MP_STATE.party.some(m=>m.id===inv.fromId)){
+    MP_STATE.party.push({ id: inv.fromId, name: inv.fromName || inv.fromCls, cls: inv.fromCls || "Iop", lv: inv.fromLv || 1 });
+  }
+  toast("👥 Tu as rejoint le groupe avec " + (inv.fromName || inv.fromCls) + " !");
+  sendSocialEnvelope({
+    type: "AETH_PARTY_ACCEPT",
+    fromId: MP_STATE.clientId,
+    fromName: P.name || P.cls,
+    fromCls: P.cls,
+    fromLv: P.lv || 1,
+    toId: inv.fromId
+  });
+  renderPartyBar();
+}
+
+function declinePartyInvite(fromId){
+  MP_STATE.pendingPartyInvites = MP_STATE.pendingPartyInvites.filter(x=>x.fromId!==fromId);
+  sendSocialEnvelope({ type: "AETH_PARTY_DECLINE", fromId: MP_STATE.clientId, toId: fromId });
+  renderPartyBar();
+}
+
+function handlePartyAccept(msg){
+  if(!msg || msg.toId !== MP_STATE.clientId) return;
+  if(!MP_STATE.party.some(m=>m.id===msg.fromId)){
+    MP_STATE.party.push({ id: msg.fromId, name: msg.fromName || msg.fromCls, cls: msg.fromCls || "Iop", lv: msg.fromLv || 1 });
+  }
+  toast("✅ " + (msg.fromName || msg.fromCls) + " a rejoint ton groupe !");
+  renderPartyBar();
+}
+
+function leaveParty(targetId=null){
+  if(targetId){
+    MP_STATE.party = MP_STATE.party.filter(m=>m.id!==targetId);
+    sendSocialEnvelope({ type: "AETH_PARTY_LEAVE", fromId: MP_STATE.clientId, toId: targetId });
+    toast("👥 Membre retiré du groupe.");
+  } else {
+    MP_STATE.party.forEach(m=>{
+      sendSocialEnvelope({ type: "AETH_PARTY_LEAVE", fromId: MP_STATE.clientId, toId: m.id });
+    });
+    MP_STATE.party = [];
+    toast("🚪 Tu as quitté le groupe.");
+  }
+  renderPartyBar();
+}
+
+function renderPartyBar(){
+  const bar = $("partyBar");
+  if(!bar || !P || !gameOn) return;
+  let html = "";
+  if(MP_STATE.pendingPartyInvites.length){
+    const inv = MP_STATE.pendingPartyInvites[0];
+    html += `<div>📨 <b>${escapeHtmlChat(inv.fromName||inv.fromCls)}</b> (Niv.${inv.fromLv||1}) t’invite dans un groupe : <button onclick="acceptPartyInvite('${inv.fromId}')" style="background:#2e7d32;padding:2px 7px;font-size:10px">Accepter</button> <button onclick="declinePartyInvite('${inv.fromId}')" style="background:#7b241c;padding:2px 7px;font-size:10px">Refuser</button></div>`;
+  }
+  if(MP_STATE.party.length){
+    const chips = MP_STATE.party.map(m=>{
+      const live = MP_STATE.peers[m.id];
+      const zTxt = live && live.z ? ((Z[live.z]&&Z[live.z].n)||live.z) : "Hors zone";
+      const cBadge = live && live.inC && !inC ? ` <button onclick="joinPeerCombat('${m.id}')" style="background:#8e2418;padding:1px 5px;font-size:9px">⚔️ Rejoindre</button>` : "";
+      return `<span class="party-chip"><b>${escapeHtmlChat(m.name||m.cls)}</b> <small>Niv.${m.lv||1} · ${escapeHtmlChat(zTxt)}</small>${cBadge}</span>`;
+    }).join("");
+    html += `<div>👥 <b>Groupe (${MP_STATE.party.length + 1}/4) :</b> <span class="party-chip"><b>${escapeHtmlChat(P.name||P.cls)}</b> <small>(Toi)</small></span>${chips}</div>`;
+    html += `<button onclick="leaveParty()" style="background:#7b241c;padding:2px 7px;font-size:10px">Quitter</button>`;
+  } else if(!MP_STATE.pendingPartyInvites.length){
+    html = `<span style="color:#aaa">👥 <b>Groupe :</b> Aucun · <small>Clique sur un joueur sur la map pour l’inviter, échanger ou rejoindre son combat.</small></span>`;
+  }
+  bar.innerHTML = html;
+}
+
+// ---------- SYSTÈME D'ÉCHANGE (OBJETS DE L'INVENTAIRE + ORYONS)
+function requestTradeWithPeer(peerId){
+  const peer = MP_STATE.peers[peerId];
+  if(!peer) return toast("Joueur introuvable.");
+  if(inC) return toast("Impossible d’échanger en plein combat.");
+  MP_STATE.trade = {
+    peerId: peer.id,
+    peerName: peer.name || peer.cls || "Joueur",
+    myGold: 0,
+    myItems: {},
+    theirGold: 0,
+    theirItems: {},
+    myReady: false,
+    theirReady: false
+  };
+  toast("🤝 Demande d’échange envoyée à " + MP_STATE.trade.peerName + ".");
+  sendSocialEnvelope({
+    type: "AETH_TRADE_REQ",
+    fromId: MP_STATE.clientId,
+    fromName: P.name || P.cls,
+    toId: peer.id
+  });
+  renderTradeWindow();
+}
+
+function handleTradeReq(msg){
+  if(!msg || msg.toId !== MP_STATE.clientId || !P || !gameOn || inC) return;
+  if(MP_STATE.trade && MP_STATE.trade.peerId !== msg.fromId) return;
+  MP_STATE.trade = {
+    peerId: msg.fromId,
+    peerName: msg.fromName || "Joueur",
+    myGold: 0,
+    myItems: {},
+    theirGold: 0,
+    theirItems: {},
+    myReady: false,
+    theirReady: false
+  };
+  toast("🤝 " + MP_STATE.trade.peerName + " souhaite faire un échange !");
+  renderTradeWindow();
+}
+
+function pushMyTradeOffer(){
+  if(!MP_STATE.trade) return;
+  sendSocialEnvelope({
+    type: "AETH_TRADE_OFFER",
+    fromId: MP_STATE.clientId,
+    toId: MP_STATE.trade.peerId,
+    gold: MP_STATE.trade.myGold || 0,
+    items: MP_STATE.trade.myItems || {},
+    ready: !!MP_STATE.trade.myReady
+  });
+}
+
+function setTradeGold(val){
+  if(!MP_STATE.trade) return;
+  const num = Math.max(0, Math.min(P.gold || 0, Math.floor(Number(val) || 0)));
+  MP_STATE.trade.myGold = num;
+  MP_STATE.trade.myReady = false;
+  pushMyTradeOffer();
+  renderTradeWindow();
+}
+
+function addTradeItem(itemId){
+  if(!MP_STATE.trade || !IT[itemId]) return;
+  const eqCount = Object.values(P.eq || {}).filter(x=>x===itemId).length;
+  const avail = (P.inv[itemId] || 0) - eqCount;
+  const curOffered = MP_STATE.trade.myItems[itemId] || 0;
+  if(curOffered >= avail) return toast("Quantité max disponible atteinte.");
+  MP_STATE.trade.myItems[itemId] = curOffered + 1;
+  MP_STATE.trade.myReady = false;
+  pushMyTradeOffer();
+  renderTradeWindow();
+}
+
+function remTradeItem(itemId){
+  if(!MP_STATE.trade || !MP_STATE.trade.myItems[itemId]) return;
+  MP_STATE.trade.myItems[itemId]--;
+  if(MP_STATE.trade.myItems[itemId] <= 0) delete MP_STATE.trade.myItems[itemId];
+  MP_STATE.trade.myReady = false;
+  pushMyTradeOffer();
+  renderTradeWindow();
+}
+
+function toggleTradeReady(){
+  if(!MP_STATE.trade) return;
+  MP_STATE.trade.myReady = !MP_STATE.trade.myReady;
+  pushMyTradeOffer();
+  renderTradeWindow();
+  if(MP_STATE.trade.myReady && MP_STATE.trade.theirReady){
+    finalizeTrade();
+  }
+}
+
+function finalizeTrade(){
+  const tr = MP_STATE.trade;
+  if(!tr) return;
+  const sendGold = Math.max(0, Math.min(P.gold || 0, Math.floor(tr.myGold || 0)));
+  const recvGold = Math.max(0, Math.floor(tr.theirGold || 0));
+
+  for(const [k, cnt] of Object.entries(tr.myItems || {})){
+    if((P.inv[k] || 0) < cnt) return toast("Objet manquant dans l’inventaire : " + ((IT[k]&&IT[k].n)||k));
+  }
+
+  for(const [k, cnt] of Object.entries(tr.myItems || {})){
+    for(let i=0; i<cnt; i++) rem(k);
+  }
+  P.gold = Math.max(0, (P.gold || 0) - sendGold + recvGold);
+
+  if(tr.receivedCustomItems){
+    for(const [k, obj] of Object.entries(tr.receivedCustomItems)){
+      IT[k] = { ...obj };
+    }
+  }
+  for(const [k, cnt] of Object.entries(tr.theirItems || {})){
+    if(IT[k] && cnt > 0) add(k, cnt);
+  }
+
+  sendSocialEnvelope({
+    type: "AETH_TRADE_COMMIT",
+    fromId: MP_STATE.clientId,
+    toId: tr.peerId,
+    gold: sendGold,
+    items: tr.myItems || {},
+    customItems: tr.myItems ? Object.fromEntries(Object.keys(tr.myItems).filter(k=>IT[k]).map(k=>[k, IT[k]])) : {}
+  });
+
+  MP_STATE.trade = null;
+  closeWin();
+  toast("✅ Échange terminé avec " + tr.peerName + " !");
+  ui();
+  saveGameAuto(true);
+}
+
+function cancelTrade(notifyPeer=true){
+  if(!MP_STATE.trade) return closeWin();
+  const peerId = MP_STATE.trade.peerId;
+  MP_STATE.trade = null;
+  if(notifyPeer){
+    sendSocialEnvelope({ type: "AETH_TRADE_CANCEL", fromId: MP_STATE.clientId, toId: peerId });
+  }
+  closeWin();
+  toast("🤝 Échange annulé.");
+}
+
+function handleTradeMessage(msg){
+  if(!msg || msg.toId !== MP_STATE.clientId) return;
+  if(msg.type === "AETH_TRADE_REQ") return handleTradeReq(msg);
+  if(!MP_STATE.trade || MP_STATE.trade.peerId !== msg.fromId) return;
+
+  if(msg.type === "AETH_TRADE_OFFER"){
+    MP_STATE.trade.theirGold = Math.max(0, Math.floor(msg.gold || 0));
+    MP_STATE.trade.theirItems = { ...(msg.items || {}) };
+    MP_STATE.trade.theirReady = !!msg.ready;
+    renderTradeWindow();
+    if(MP_STATE.trade.myReady && MP_STATE.trade.theirReady){
+      finalizeTrade();
+    }
+  } else if(msg.type === "AETH_TRADE_COMMIT"){
+    if(msg.customItems){
+      for(const [k, obj] of Object.entries(msg.customItems)){
+        IT[k] = { ...obj };
+      }
+    }
+    const gIn = Math.max(0, Math.floor(msg.gold || 0));
+    if(gIn > 0) P.gold = (P.gold || 0) + gIn;
+    for(const [k, cnt] of Object.entries(msg.items || {})){
+      if(cnt > 0){
+        if(!IT[k]) IT[k] = { n: k, t: "res", p: 10 };
+        add(k, cnt);
+      }
+    }
+    MP_STATE.trade = null;
+    closeWin();
+    toast("✅ Échange reçu !");
+    ui();
+    saveGameAuto(true);
+  } else if(msg.type === "AETH_TRADE_CANCEL"){
+    MP_STATE.trade = null;
+    closeWin();
+    toast("❌ L’autre joueur a annulé l’échange.");
+  }
+}
+
+function renderTradeWindow(){
+  const tr = MP_STATE.trade;
+  if(!tr) return;
+  const invEntries = Object.entries(P.inv || {}).filter(([,v])=>v>0);
+  const myOfferList = Object.entries(tr.myItems || {}).filter(([,v])=>v>0);
+  const theirOfferList = Object.entries(tr.theirItems || {}).filter(([,v])=>v>0);
+
+  let h = `<h3>🤝 Échange avec ${escapeHtmlChat(tr.peerName)}</h3>`;
+  h += `<div class=row>`;
+  h += `<div style="flex:1;min-width:230px;background:#14110e;border:1px solid #6e5634;padding:8px;border-radius:4px">`;
+  h += `<h4>Ta proposition ${tr.myReady ? '<span style="color:#2ecc71">● Prêt</span>' : ''}</h4>`;
+  h += `<label class="g">Oryons proposés (Dispo : ${P.gold||0} 🔮)</label><br>`;
+  h += `<input type="number" min="0" max="${P.gold||0}" value="${tr.myGold||0}" onchange="setTradeGold(this.value)" style="width:120px;padding:4px;background:#2b241e;color:#fff;border:1px solid #8c7355;margin:4px 0 8px">`;
+  h += `<div style="margin-bottom:6px"><b>Objets proposés :</b><br>`;
+  h += myOfferList.length ? myOfferList.map(([k,c])=>`<div class=it><span>${escapeHtmlChat((IT[k]&&IT[k].n)||k)} ×${c}</span><button onclick="remTradeItem('${k}')">-</button></div>`).join("") : `<small style="color:#888">Aucun objet ajouté</small>`;
+  h += `</div>`;
+  h += `<div style="max-height:140px;overflow:auto"><b>Sac disponible :</b>`;
+  h += invEntries.length ? invEntries.map(([k,c])=>`<div class=it><span>${escapeHtmlChat((IT[k]&&IT[k].n)||k)} ×${c}</span><button onclick="addTradeItem('${k}')">+ Échanger</button></div>`).join("") : `<br><small style="color:#888">Sac vide</small>`;
+  h += `</div></div>`;
+
+  h += `<div style="flex:1;min-width:230px;background:#14110e;border:1px solid #6e5634;padding:8px;border-radius:4px">`;
+  h += `<h4>Offre de ${escapeHtmlChat(tr.peerName)} ${tr.theirReady ? '<span style="color:#2ecc71">● Prêt</span>' : ''}</h4>`;
+  h += `<div class=g style="margin-bottom:6px">💰 Oryons : <b>${tr.theirGold||0} 🔮</b></div>`;
+  h += `<div><b>Objets proposés :</b><br>`;
+  h += theirOfferList.length ? theirOfferList.map(([k,c])=>`<div class=it><span>${escapeHtmlChat((IT[k]&&IT[k].n)||k)} ×${c}</span></div>`).join("") : `<small style="color:#888">Aucun objet pour l’instant</small>`;
+  h += `</div></div></div>`;
+
+  h += `<div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end">`;
+  h += `<button onclick="toggleTradeReady()" style="background:${tr.myReady?'#b7950b':'#2e7d32'}">${tr.myReady?'✅ Prêt (Cliquer pour modifier)':'✔️ Valider l’échange'}</button>`;
+  h += `<button onclick="cancelTrade(true)" style="background:#7b241c">✕ Annuler</button>`;
+  h += `</div>`;
+  win(h);
+}
 
 function getMpChannelName(srvName){
   return "AETHELGARD_MP_LIVE_" + (srvName || currentSrvName || "Aethelgard");
@@ -2333,6 +2767,22 @@ function handleIncomingRelayMessage(rawData){
   } catch(e){ return; }
   if(!msg) return;
 
+  if(msg.type && msg.type.startsWith("AETH_PARTY_")){
+    if(msg.type === "AETH_PARTY_INVITE") handlePartyInvite(msg);
+    else if(msg.type === "AETH_PARTY_ACCEPT") handlePartyAccept(msg);
+    else if(msg.type === "AETH_PARTY_DECLINE" && msg.toId === MP_STATE.clientId) toast("👥 Invitation de groupe refusée.");
+    else if(msg.type === "AETH_PARTY_LEAVE" && (msg.toId === MP_STATE.clientId || !msg.toId)){
+      MP_STATE.party = MP_STATE.party.filter(m=>m.id!==msg.fromId);
+      renderPartyBar();
+    }
+    return;
+  }
+
+  if(msg.type && msg.type.startsWith("AETH_TRADE_")){
+    handleTradeMessage(msg);
+    return;
+  }
+
   if(msg.type === "AETH_BATCH" && Array.isArray(msg.items)){
     msg.items.forEach(item => {
       if(!item) return;
@@ -2460,10 +2910,13 @@ function initRealtimeMultiplayer(){
       MP_STATE.channel = new BroadcastChannel(getMpChannelName(currentSrvName));
       MP_STATE.channel.onmessage = ev => {
         const msg = ev && ev.data;
-        if(msg && msg.type === "AETH_PEER_ENC" && msg.enc){
+        if(!msg) return;
+        if(msg.type === "AETH_PEER_ENC" && msg.enc){
           ingestPeerEncryptedFrame(msg.enc, msg.srv);
-        } else if(msg && msg.type === "AETH_ZONE_CHAT" && msg.enc){
+        } else if(msg.type === "AETH_ZONE_CHAT" && msg.enc){
           ingestZoneChatEncrypted(msg.enc, msg.srv);
+        } else if(msg.type && (msg.type.startsWith("AETH_PARTY_") || msg.type.startsWith("AETH_TRADE_"))){
+          handleIncomingRelayMessage(JSON.stringify(msg));
         }
       };
     } catch(e){}
@@ -2478,6 +2931,7 @@ window.addEventListener("storage", ev => {
   if(!ev || !ev.key || !ev.newValue) return;
   const prefix = "AETH_MP_PULSE_";
   const chatPrefix = "AETH_MP_CHAT_";
+  const socialPrefix = "AETH_MP_SOCIAL_";
   if(ev.key.startsWith(prefix)){
     const srvName = ev.key.slice(prefix.length);
     if(srvName === currentSrvName){
@@ -2498,12 +2952,18 @@ window.addEventListener("storage", ev => {
         }
       } catch(e){}
     }
+  } else if(ev.key.startsWith(socialPrefix)){
+    const srvName = ev.key.slice(socialPrefix.length);
+    if(srvName === currentSrvName){
+      handleIncomingRelayMessage(ev.newValue);
+    }
   }
 });
 
 window.addEventListener("beforeunload", () => {
   if(!P || !gameOn) return;
   try{
+    if(ACTIVE_ACCOUNT && !inC) saveGameAuto(true);
     const bye = {
       type: "AETH_PEER_LEAVE",
       id: MP_STATE.clientId,
@@ -2595,12 +3055,12 @@ const c=$("cls").value;
 const rawName=(($("charName")&&$("charName").value)||"").trim();
 const chName = rawName || (c + "_" + R(10,99));
 ACTIVE_CHAR_ID = "ch_" + Date.now() + "_" + R(100,999);
-P={name:chName,cls:c,col:$("col").value,x:100,y:230,tx:100,ty:230,lv:1,xp:0,gold:SV.g,eq:{head:0,cape:0,weapon:0,amulet:0},inv:{potion:2},face:1,atk:0,sp:"hit",mv:0,gx:2,gy:4,pa:6,pm:3};
+P={name:chName,ownerPseudo:ACTIVE_ACCOUNT.pseudo.toLowerCase(),cls:c,col:$("col").value,x:100,y:230,tx:100,ty:230,lv:1,xp:0,gold:SV.g,eq:{head:0,cape:0,weapon:0,amulet:0},inv:{potion:2},face:1,atk:0,sp:"hit",mv:0,gx:2,gy:4,pa:6,pm:3};
 P.hp=maxHp();$("menu").classList.add("hidden");$("game").classList.remove("hidden");
 cv=$("cv");cx=cv.getContext("2d");cx.imageSmoothingEnabled=false;cv.onclick=click;
 cv.onmousemove=e=>{const r=cv.getBoundingClientRect();mxHover=(e.clientX-r.left)*W/r.width;myHover=(e.clientY-r.top)*H/r.height;cv.style.cursor=getHoverDir(cur)?"pointer":"default"};
-cv.onmouseleave=()=>{mxHover=null;myHover=null;cv.style.cursor="default"};initWorldGrid();VZ["sanct"]=1;gameOn=1;initRealtimeMultiplayer();enter("sanct",100,230);syncCurrentCharToAccount(true);setTimeout(()=>talk(NP.eldrin),400)}
-document.onkeydown=e=>{if(!gameOn)return;const tag=(document.activeElement&&document.activeElement.tagName)||"";if(tag=="INPUT"||tag=="TEXTAREA"){if(e.key=="Escape")document.activeElement.blur();return;}if(e.key=="Escape")closeWin();else if(!inC){if(e.key=="i")invW();if(e.key=="q")qW();if(e.key=="a")aW();if(e.key=="m")wmap();if(e.key=="f")forge();if(e.key=="d")djW();else if(e.key=="s")saveW()}};
+cv.onmouseleave=()=>{mxHover=null;myHover=null;cv.style.cursor="default"};initWorldGrid();VZ["sanct"]=1;gameOn=1;initRealtimeMultiplayer();enter("sanct",100,230);syncCurrentCharToAccount(true);saveGameAuto(true);setTimeout(()=>talk(NP.eldrin),400)}
+document.onkeydown=e=>{if(!gameOn)return;const tag=(document.activeElement&&document.activeElement.tagName)||"";if(tag=="INPUT"||tag=="TEXTAREA"){if(e.key=="Escape")document.activeElement.blur();return;}if(e.key=="Escape"){hidePeerMenu();closeWin();}else if(!inC){if(e.key=="i")invW();if(e.key=="q")qW();if(e.key=="a")aW();if(e.key=="m")wmap();if(e.key=="f")forge();if(e.key=="d")djW();else if(e.key=="s")saveW()}};
 for(const k in CL)$("cls").innerHTML+=`<option value="${k}">${k} — ${CL[k].d.split(":")[0]}</option>`;
 si();cc();
 const lastAccKey = localStorage.getItem(ACC_SESSION_KEY);
