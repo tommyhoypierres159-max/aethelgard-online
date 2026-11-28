@@ -212,7 +212,7 @@ const CHALL_POOL = [
   { id: "finish_spell", n: "En Beauté", d: "Achève le dernier ennemi avec un sort coûtant au moins 4 PA.", xpPct: 35, gPct: 20, fail: 0, lastPaCost: 0 },
   { id: "sans_potion", n: "Puriste", d: "Gagne le combat sans utiliser de potion.", xpPct: 30, gPct: 15, fail: 0, usedPot: 0 }
 ];
-let ACTIVE_CHALL = null; // { ...chall, hpStart, ok }
+let ACTIVE_CHALL = null;
 
 function rollCombatChallenge(){
   const pick = CHALL_POOL[R(0, CHALL_POOL.length - 1)];
@@ -253,7 +253,6 @@ function evaluateChallengeOnWin(lastSpellPa){
   return { ok: false, xpMult: 1, gMult: 1, label: "" };
 }
 
-// Succès Donjons (style Dofus : Vaincre le Boss + Défi / Sans mourir)
 const DJ_ACH = [
   { id: "dja_foret_boss", dj: "dj_foret", n: "Sylves Maudites", d: "Vaincre le Gardien Sylvestre dans le Donjon des Sylves Maudites", f: () => (DJ_CLEARED.dj_foret || 0) >= 1, g: 260, x: 350 },
   { id: "dja_foret_chall", dj: "dj_foret", n: "Sylves : Maître des Sylves", d: "Terminer le Donjon des Sylves Maudites au moins 2 fois", f: () => (DJ_CLEARED.dj_foret || 0) >= 2, g: 450, x: 600 },
@@ -264,7 +263,6 @@ const DJ_ACH = [
 ];
 const DJA_DONE = {};
 
-// Succès Mobs par zone (pour toutes les zones fixes et zones du monde)
 const ZONE_MOB_ACH = [];
 let zoneMobAchInitialized = false;
 function ensureZoneMobAchievements(){
@@ -317,7 +315,7 @@ function checkExtendedAchievements(){
 
 function checkAch(){checkExtendedAchievements();AC.forEach((a,i)=>{if(!A[i]&&a.f()){A[i]=1;gain(a.x,a.g);toast("🏆 Succès : "+a.n+" (+"+a.g+" 🔮)")}})}
 function prog(q){if(q.t=="kill"||q.t=="dungeon")return qp[q.id]||0;return P.inv[q.k]||0}
-// ---------- MONDE ÉTENDU (Albion / WoW / Diablo)
+// ---------- MONDE ÉTENDU
 const xpn=l=>Math.round(60*Math.pow(l,2.1)),PX=()=>Math.round(xpn(100)*.5*(1+(P.par||0)*.05)),pg=()=>1+.02*(P.par||0),maxPa=()=>6+Math.floor(P.lv/20),crit=()=>eqs('cr'),ls=()=>eqs('ls');
 function eqs(a){let n=0;for(const k in P.eq)if(P.eq[k])n+=IT[P.eq[k]][a]||0;return n}
 SP.push({k:'tmp',n:'Tempête',i:'🌪️',pa:5,lv:15,m:2.4,r:2},{k:'raf',n:'Rafale',i:'🗡️',pa:2,lv:25,m:.9,r:1},{k:'exe',n:'Exécution',i:'☠️',pa:7,lv:40,m:4.4,r:1},{k:'met',n:'Météore',i:'🌠',pa:8,lv:60,m:6,r:4},{k:'apo',n:'Apocalypse',i:'🔥',pa:10,lv:90,m:9,r:3});
@@ -342,7 +340,7 @@ AC.push({n:'Récolteur',d:'Récolter 200 ressources',f:()=>P.gat>=200,g:500,x:0}
 // ---------- MONDE CONTINU (GRILLE 24x20 = 480 MINI-MAPS) & CARTE STYLE DOFUS
 const GW=24, GH=20, GX0=12, GY0=10;
 const GMAP = Array.from({length:GH}, ()=>Array(GW).fill(null));
-const VZ = {}; // zones visitées sur la carte
+const VZ = {};
 
 function setGridPos(id, gx, gy){
   if(gx<0||gx>=GW||gy<0||gy>=GH)return;
@@ -350,7 +348,6 @@ function setGridPos(id, gx, gy){
   Z[id].gx=gx; Z[id].gy=gy;
   GMAP[gy][gx]=id;
 }
-
 
 // ---------- DONJONS STYLE DOFUS (SALLES ENCHAÎNÉES + BOSS DE FIN)
 const DUNGEONS = {
@@ -398,13 +395,11 @@ const DUNGEONS = {
   }
 };
 
-
 IT.ecorce_sylve = { n: "Écorce Sylvestre Ancienne", t: "res", p: 420, s: 1, rare: 1 };
 IT.coeur_forge = { n: "Cœur de Forge Ardent", t: "res", p: 880, s: 1, rare: 1 };
 IT.perle_abyssale = { n: "Perle Abyssale du Roi", t: "res", p: 1650, s: 1, rare: 1 };
 
 function rollDungeonBossDrop(bossKey, dj){
-  // Tirage exclusif : soit 1 ressource rare coûteuse, soit 1 équipement, soit rien
   const roll = Math.random();
   const rareMap = {
     sylve_roi: "ecorce_sylve",
@@ -462,8 +457,8 @@ MON.forge_golem = {
   dr: []
 };
 
-let DJ_RUN = null; // { djId, roomIdx, cleared: {} }
-const DJ_CLEARED = {}; // djId -> count of full completions
+let DJ_RUN = null;
+const DJ_CLEARED = {};
 
 function getDungeonInZone(zoneId){
   return Object.values(DUNGEONS).find(dj => dj.entryZone === zoneId) || null;
@@ -547,7 +542,6 @@ function advanceDungeonRoom(){
   if(DJ_RUN.roomIdx + 1 < dj.rooms.length){
     enterDungeonRoom(DJ_RUN.roomIdx + 1);
   } else {
-    // Boss final vaincu -> validation du donjon et des quêtes associées
     DJ_CLEARED[dj.id] = (DJ_CLEARED[dj.id] || 0) + 1;
     Q.forEach(q => {
       if(qs[q.id] == 1 && q.t == "dungeon" && q.k == dj.id){
@@ -555,7 +549,6 @@ function advanceDungeonRoom(){
         toast("📜 Objectif de quête accompli : " + dj.n + " !");
       }
     });
-
     toast("🎉 " + dj.n + " terminé !");
     checkAch();
     leaveDungeon(false);
@@ -580,7 +573,6 @@ function djW(){
 }
 
 function initWorldGrid(){
-  // Placement des zones fixes autour du Village (12,10)
   setGridPos("village", GX0, GY0);
   setGridPos("port", GX0, GY0+1);
   setGridPos("plage", GX0-1, GY0);
@@ -591,7 +583,6 @@ function initWorldGrid(){
   setGridPos("lac", GX0+2, GY0-2);
   setGridPos("sanct", GX0, GY0+2);
 
-  // Remplissage des centaines de mini-maps restantes en monde continu
   let idx=0;
   for(let gy=0; gy<GH; gy++){
     for(let gx=0; gx<GW; gx++){
@@ -650,7 +641,6 @@ function initWorldGrid(){
     }
   }
 
-  // Connexions continues Nord / Sud / Est / Ouest sur toute la grille
   for(let gy=0; gy<GH; gy++){
     for(let gx=0; gx<GW; gx++){
       const id = GMAP[gy][gx];
@@ -722,19 +712,16 @@ function wmap(){
           mcx.fillRect(x, y, cw, ch);
         }
 
-        // Brouillard léger sur les mini-maps non encore visitées
         if(!isVis){
           mcx.fillStyle = "rgba(8,8,10,0.45)";
           mcx.fillRect(x, y, cw, ch);
         }
 
-        // Bordure de grille style carte Dofus
         mcx.globalAlpha = 1;
         mcx.strokeStyle = "rgba(255,235,180,0.18)";
         mcx.lineWidth = 1;
         mcx.strokeRect(x+0.5, y+0.5, cw-1, ch-1);
 
-        // Repère du Village [0,0]
         if(gx==GX0 && gy==GY0){
           mcx.fillStyle = "#fff";
           mcx.font = "bold 9px sans-serif";
@@ -742,14 +729,12 @@ function wmap(){
           mcx.fillText("★", x+cw/2, y+ch/2+3);
         }
 
-        // Survol
         if(gx===hovGx && gy===hovGy){
           mcx.strokeStyle = "#f7dc6f";
           mcx.lineWidth = 2;
           mcx.strokeRect(x+1, y+1, cw-2, ch-2);
         }
 
-        // PNJ présents sur la mini-map de la zone
         const zoneNpcs = Object.values(NP).filter(n => n.z == id && (n.id != "b_" + id || d.gen));
         if(zoneNpcs.length){
           const maxDots = Math.min(zoneNpcs.length, 4);
@@ -773,7 +758,6 @@ function wmap(){
           }
         }
 
-        // Donjon présent sur cette mini-map
         const zoneDj = getDungeonInZone(id);
         if(zoneDj){
           const djLocked = zoneDj.reqQ && qs[zoneDj.reqQ] != 2;
@@ -790,7 +774,6 @@ function wmap(){
           mcx.stroke();
         }
 
-        // Position actuelle du joueur
         if(id==cur){
           mcx.fillStyle = "#e74c3c";
           mcx.beginPath();
@@ -953,7 +936,6 @@ if(isDungeonRoomZone(z) && DJ_RUN){
   c.fillText("🏰 Salle " + (DJ_RUN.roomIdx+1) + "/" + dj.rooms.length + (rm.boss ? " · BOSS" : ""), W-185, 30);
   c.font = "10px sans-serif"; c.fillStyle = canNext ? "#2ecc71" : "#e74c3c";
   c.fillText(canNext ? (DJ_RUN.roomIdx+1 < dj.rooms.length ? "➔ Salle suivante (clic)" : "🏆 Valider donjon (clic)") : "⚔️ Vider la salle d’abord", W-185, 46);
-  // Bouton fuite/retour en bas à gauche
   rc(c, 16, H-42, 130, 28, "rgba(140,40,30,0.88)");
   c.strokeStyle = "#f5b7b1"; c.strokeRect(16, H-42, 130, 28);
   c.font = "bold 10px sans-serif"; c.textAlign = "center"; c.fillStyle = "#fff";
@@ -1046,7 +1028,7 @@ const x=Z[cur].x;let n=null;
 if(x.w&&P.x<14){n=x.w;enter(n,W-40,P.y)}else if(x.e&&P.x>W-14){enter(x.e,40,P.y)}else if(x.n&&P.y<58){enter(x.n,P.x,H-20)}else if(x.s&&P.y>H-8){enter(x.s,P.x,70)}
 if(tick%90==0&&P.hp<maxHp())P.hp++}
 if(tick%20==0){ui();syncRealtimeEncryptedState();const cLbl=$("zcCountLabel");if(cLbl){const pc=getZonePeers(cur).length+1;cLbl.textContent=`(${pc} joueur${pc>1?"s":""} ici)`;}}
-  if(tick%4==0)broadcastRealtimePeer(false);
+if(tick%4==0)broadcastRealtimePeer(false);
 for(let i=dmgT.length-1;i>=0;i--){const t=dmgT[i];t.y-=.8;t.a-=.02;if(t.a<=0)dmgT.splice(i,1)}}
 function draw(){
 if(!$("menu").classList.contains("hidden")){const c=$("pvm").getContext("2d");c.clearRect(0,0,120,140);hero(c,60,125,$("cls").value,$("col").value,{},tick,"idle",1,1.4);return}
@@ -1068,7 +1050,7 @@ if(ph<150&&n.l.length){const tx=n.l[Math.floor((tick+n.o)/500)%n.l.length];c.fon
 else ENEMIES.forEach(e=>e.alive&&L.push([e.ey,()=>mon(c,e,e.ex,e.ey,tick)]));
 L.push([P.y,()=>{hero(c,P.x,P.y,P.cls,P.col,P.eq,P.atk>0?P.atk:tick,P.atk>0?"atk":P.mv?"walk":"idle",P.face,inC?1.1:1);if(inC){rc(c,P.x-20,P.y-76,40,5,"#000");rc(c,P.x-20,P.y-76,40*P.hp/maxHp(),5,"#e74c3c");c.font="bold 11px sans-serif";c.textAlign="center";c.fillStyle="#fff";c.fillText(P.cls+" Niv."+P.lv,P.x,P.y-82)}}]);
 L.sort((a,b)=>a[0]-b[0]).forEach(l=>l[1]());
-  drawMultiplayerPeers(c);
+drawMultiplayerPeers(c);
 if(!inC&&Z[cur].u){const g=c.createRadialGradient(P.x,P.y-20,60,P.x,P.y-20,270);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,.85)");c.fillStyle=g;c.fillRect(0,0,W,H)}
 dmgT.forEach(t=>{c.save();c.globalAlpha=Math.max(0,t.a);c.fillStyle=t.c;c.font="bold 18px sans-serif";c.textAlign="center";c.shadowColor="#000";c.shadowBlur=4;c.fillText(t.t,t.x,t.y);c.restore()})}
 function loop(){upd();draw();requestAnimationFrame(loop)}
@@ -1077,7 +1059,7 @@ function enter(z,x,y){cur=z;P.x=P.tx=x;P.y=P.ty=y;const d=Z[z];checkRespawns();
 if(!d.mo){d.mo=spawnZoneMobs(z)}
 if(!d.no){d.no=d.gen?[0,1,2,3].map(i=>({x:220+i*185,y:430-i%2*55,k:["Bois","Minerai","Fibre","Pierre"][(d.sd+i)%4],ok:1,rt:0})):[]}
 if(d.gen&&!NP["b_"+z])NP["b_"+z]={id:"b_"+z,n:"Intendant de zone",z,x:70,y:330,b:[70,70,330,330],c:"#5c4028",h:"#d4af37",l:["Plus de missions ici."],w:0,o:0,tx:70,ty:330,tx0:70,ty0:330};
-VZ[z]=1;if(z!="sanct"){S.z[z]=1;toast("📍 "+d.n)}checkAch();ui();renderZoneChat();saveGameAuto(false);}
+VZ[z]=1;if(z!="sanct"){S.z[z]=1;toast("📍 "+d.n)}checkAch();ui();renderZoneChat();saveGameAuto(false);broadcastRealtimePeer(true);}
 function click(e){const r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)*W/r.width,my=(e.clientY-r.top)*H/r.height;
 if(inC)return cclick(mx,my);
 const m=(Z[cur].mo||[]).find(m=>m.alive&&Math.abs(mx-m.x)<28&&my>m.y-50&&my<m.y+8);if(m)return fight(m);const nd=(Z[cur].no||[]).find(n=>n.ok&&Math.abs(mx-n.x)<24&&Math.abs(my-n.y)<24);if(nd)return gather(nd);
@@ -1132,7 +1114,6 @@ function qW(){
   });
   win(h);
 }
-function qWold(){let h="<h3>📜 Quêtes</h3>";Q.forEach(q=>{const s=qs[q.id]||0;h+=`<div class=it><span><b>${q.n}</b><br><small>${s==2?"Terminée ✓":s==1?q.d+" ("+Math.min(prog(q),q.c)+"/"+q.c+")":q.req&&qs[q.req]!=2?"🔒 Termine d’abord « "+Q.find(x=>x.id==q.req).n+" »":"Disponible chez "+NP[q.npc].n}</small></span><span class=g>${q.xp} XP · ${q.g} 🔮</span></div>`});win(h)}
 let achTab = "all";
 function aW(tab){
   if(tab) achTab = tab;
@@ -1184,8 +1165,6 @@ function cmp(i){const t=IT[i],o=P.eq[t.t];if(!SL[t.t])return"";const a=(t.hp||0)
 function hv(k){hk=k;const h=HV[k],L=i=>IT[i].lv||1,all=Object.keys(IT).filter(i=>IT[i].s&&h.f(IT[i].t)).sort((a,b)=>L(a)-L(b)),nx=all.find(i=>L(i)>P.lv),sell=Object.keys(P.inv).filter(i=>h.f(IT[i].t));
 win(`<h3>🏪 ${h.n}</h3><p class=g>${P.gold} Oryons 🔮 · Niveau ${P.lv}</p><p><small>Prix du marché fluctuants (▲ cher, ▼ bon plan). ${nx?"🔒 Nouveaux objets au niveau "+L(nx)+".":"Tout est débloqué !"}</small></p><div class=row><div style="flex:1;min-width:250px"><h4>Acheter</h4>${all.map(i=>L(i)>P.lv?`<div class=it style="opacity:.4"><span>🔒 ${IT[i].n}<small> Niv.${L(i)}</small></span></div>`:`<div class=it><span>${IT[i].n}<small> Niv.${L(i)}${st(i)}</small>${cmp(i)}</span><button onclick="buy('${i}')">${mk(i)>1.04?"▲":mk(i)<.96?"▼":"•"} ${bp(i)} 🔮</button></div>`).join("")}</div><div style="flex:1;min-width:250px"><h4>Vendre</h4>${sell.length?sell.map(i=>`<div class=it><span>${IT[i].n} ×${P.inv[i]}</span><span><button onclick="sell('${i}')">+${sp(i)}</button> <button onclick="sellAll('${i}')">Tout</button></span></div>`).join(""):"<i>Rien à vendre ici.</i>"}</div></div>`)}
 function sellAll(i){P.gold+=sp(i)*P.inv[i];delete P.inv[i];S.tr++;checkAch();hv(hk);ui()}
-function hvOld(k){hk=k;const h=HV[k],buy=Object.keys(IT).filter(i=>IT[i].s&&h.f(IT[i].t)),sell=Object.keys(P.inv).filter(i=>h.f(IT[i].t));
-win(`<h3>${h.n}</h3><p class=g>Tes Oryons : ${P.gold} 🔮</p><div class=row><div style="flex:1;min-width:230px"><h4>Acheter</h4>${buy.map(i=>`<div class=it><span>${IT[i].n}<small>${st(i)}</small></span><button onclick="buy('${i}')">${bp(i)} 🔮</button></div>`).join("")}</div><div style="flex:1;min-width:230px"><h4>Vendre</h4>${sell.length?sell.map(i=>`<div class=it><span>${IT[i].n} ×${P.inv[i]}</span><button onclick="sell('${i}')">+${sp(i)} 🔮</button></div>`).join(""):"<i>Rien à vendre ici.</i>"}</div></div>`)}
 function buy(i){if(P.gold<bp(i))return toast("Pas assez d’Oryons !");P.gold-=bp(i);add(i);S.tr++;checkAch();hv(hk);ui()}
 function sell(i){P.gold+=sp(i);rem(i);S.tr++;checkAch();hv(hk);ui()}
 // ---------- combat
@@ -1309,7 +1288,6 @@ function runSingleEnemyAI(m){
   const d=monSpec(m.k);
   m.pa=d.pa||6; m.pm=d.pm||2;
   const rk=Z[cur].risk?1.35:1;
-  // 1) IA Boss : lance le sort de soin (3 PA, portée 5) si un allié ou le boss est blessé
   if(d.boss){
     const injured=ENEMIES.filter(a=>a.alive&&a.hp<monSpec(a.k).hp*0.75).sort((a,b)=>(a.hp/monSpec(a.k).hp)-(b.hp/monSpec(b.k).hp));
     const pat=injured[0]||(m.hp<d.hp*0.85?m:null);
@@ -1330,10 +1308,8 @@ function runSingleEnemyAI(m){
       }
     }
   }
-  // 2) Utilise tous les PM disponibles (2 PM) de façon tactique
   const isRanged=d.role=="ranged";
   spendAllRemainingPm(m, isRanged);
-  // 3) Utilise tous les PA possibles (6 PA) en enchaînant les sorts selon leur portée réelle
   while(m.pa>=3){
     const dist=D(m.gx,m.gy,P.gx,P.gy);
     let sp=null;
@@ -1350,7 +1326,6 @@ function runSingleEnemyAI(m){
     dmgT.push({x:P.x+(R(-14,14)),y:P.y-60,t:"-"+raw+" ("+sp.n.split(" ")[0]+")",c:"#e74c3c",a:1});
     if(P.hp<=0)break;
   }
-  // Si des PM n'ont pas été consommés (ex: cible hors de portée ou case libre), vide les PM restants
   if(m.pm>0){
     while(m.pm>0){
       const ok=stepToward(m,P.gx,P.gy)||stepAway(m,P.gx,P.gy);
@@ -1429,7 +1404,7 @@ function winC(){
     }
   }
   if(cur=="rift"&&Z.rift.mo.every(m=>!m.alive)){P.gr=(P.gr||1)+1;const it=genItem(8,Z.rift.zl,99);toast("🌀 Faille terminée ! Butin : "+it.n+" · prochaine : niv. "+P.gr)}
-  checkAch();ui();
+  checkAch();ui();saveGameAuto(true);
 }
 function lose(){
   const fMob=E||ENEMIES[0];
@@ -1442,7 +1417,7 @@ function lose(){
 // ---------- interface
 function sel(k){const s=SP.find(x=>x.k==k);if(P.lv<s.lv)return toast("Niveau "+s.lv+" requis !");P.sp=k;ui()}
 function hud(){const m=maxHp(),xn=P.lv>=100?PX():xpn(P.lv),xv=P.lv>=100?P.px||0:P.xp,o=(c,v,t)=>`<div class=orb style="--c:${c}"><b>${v}</b><small>${t}</small></div>`;
-$("hud").innerHTML=`<div class=orbs>${o("#c0392b",P.hp,"PV / "+m)}${inC?o("#2980b9",P.pa,"PA")+o("#27ae60",P.pm,"PM"):o("#d4af37",P.gold,"Oryons")}</div><div class=mid><div class=nm>${P.cls} · Niv. ${P.lv} <span>${inC?"Arène tactique":Z[cur].n}</span></div><div class=xb><i style="width:${100*xv/xn}%"></i><em>${P.lv>=100?"Paragon "+(P.par||0)+" · ":"XP "}${Math.round(xv)}/${xn}</em></div><div class=st>⚔️ Dégâts ${dr()} · ❤️ ${m} PV · 🔮 ${P.gold}</div></div><div class=menu><button onclick="invW()">🎒<small>Sac</small></button><button onclick="qW()">📜<small>Quêtes</small></button><button onclick="aW()">🏆<small>Succès</small></button><button onclick="wmap()">🗺️<small>Carte</small></button><button onclick="forge()">⚒️<small>Forge</small></button><button onclick="djW()">🏰<small>Donjons</small></button><button onclick="saveW()">💾<small>Save</small></button><button onclick="returnToCharacterSelect()">👥<small>Persos</small></button><button onclick="srvW()">🌐<small>Serveurs</small></button><button onclick="mpW()">👥<small>Multi</small></button></div>`}
+$("hud").innerHTML=`<div class=orbs>${o("#c0392b",P.hp,"PV / "+m)}${inC?o("#2980b9",P.pa,"PA")+o("#27ae60",P.pm,"PM"):o("#d4af37",P.gold,"Oryons")}</div><div class=mid><div class=nm>${P.cls} · Niv. ${P.lv} <span>${inC?"Arène tactique":Z[cur].n}</span></div><div class=xb><i style="width:${100*xv/xn}%"></i><em>${P.lv>=100?"Paragon "+(P.par||0)+" · ":"XP "}${Math.round(xv)}/${xn}</em></div><div class=st>⚔️ Dégâts ${dr()} · ❤️ ${m} PV · 🔮 ${P.gold}</div></div><div class=menu><button onclick="invW()">🎒<small>Sac</small></button><button onclick="qW()">📜<small>Quêtes</small></button><button onclick="aW()">🏆<small>Succès</small></button><button onclick="wmap()">🗺️<small>Carte</small></button><button onclick="forge()">⚒️<small>Forge</small></button><button onclick="djW()">🏰<small>Donjons</small></button><button onclick="saveW()">💾<small>Save</small></button><button onclick="returnToCharacterSelect()">👥<small>Persos</small></button><button onclick="srvW()">🌐<small>Serveurs</small></button></div>`}
 function ui(){if(!P)return;hud();
 ($("hudx")||{}).innerHTML=`<span><b>${P.cls}</b> Niv. ${P.lv} <span class=xp><i style="width:${100*P.xp/(80+P.lv*40)}%"></i></span></span><span class=pv>PV ${P.hp}/${maxHp()}</span><span class=g>${P.gold} Oryons 🔮</span><span>${inC?"Arène tactique ⚔️":Z[cur].n}</span><span><button onclick="invW()">🎒</button> <button onclick="qW()">📜</button> <button onclick="aW()">🏆</button></span>`;
 if(inC){const mh=maxHp();
@@ -1452,7 +1427,7 @@ $("cs").innerHTML=`<div class="d-ring" style="--dc:#c0392b"><b>${P.hp}</b><small
 $("sb").innerHTML=SP.map(s=>{const lk=P.lv<s.lv,act=P.sp==s.k;return`<button class="d-slot ${act?"active":""} ${lk?"locked":""}" title="${s.n} (${s.pa} PA${lk?", Niv. "+s.lv:""})" onclick="sel('${s.k}')"><span class="ico">${s.i}</span><span class="cost">${s.pa} PA</span>${lk?`<span class="ulv">${s.lv}</span>`:""}</button>`}).join("")+`<button class="d-slot" title="Soin (2 PA)" onclick="heal()"><span class="ico">✨</span><span class="cost">2 PA</span></button><button class="d-slot" title="Potion (1 PA)" onclick="pot()"><span class="ico">🧪</span><span class="cost">1 PA</span></button>`}
 }
 
-// ---------- SAUVEGARDE LOCALE AUTO + EXPORT / IMPORT (100% GRATUIT, SANS SERVEUR)
+// ---------- SAUVEGARDE LOCALE AUTO + EXPORT / IMPORT
 const SAVE_PREFIX = "AETHELGARD_SAVE_V1_";
 let currentSrvName = "Aethelgard";
 let lastAutoSaveAt = 0;
@@ -1576,6 +1551,7 @@ function applyGameState(payload, silent=false){
     cv.onmouseleave=()=>{mxHover=null;myHover=null;cv.style.cursor="default"};
   }
   gameOn = 1;
+  initRealtimeMultiplayer();
   enter(targetZone, P.x || 460, P.y || 260);
   if(!silent) toast("💾 Sauvegarde chargée (" + P.cls + " Niv." + P.lv + ") !");
   return true;
@@ -1721,12 +1697,11 @@ function renderMenuSaveBox(){
   }
 }
 
-
-// ---------- COMPTES LOCAUX (PSEUDO + MOT DE PASSE) & GESTION DES PERSONNAGES
+// ---------- COMPTES LOCAUX & GESTION DES PERSONNAGES
 const ACC_DB_KEY = "AETHELGARD_ACCOUNTS_V1";
 const ACC_SESSION_KEY = "AETHELGARD_ACTIVE_ACC_V1";
 let authMode = "login";
-let ACTIVE_ACCOUNT = null; // { pseudo, passHash, chars: [ ... ] }
+let ACTIVE_ACCOUNT = null;
 let ACTIVE_CHAR_ID = null;
 
 function hashPassSimple(str){
@@ -1937,10 +1912,7 @@ function returnToCharacterSelect(){
   refreshAccountUI();
 }
 
-
-// ---------- MODULE SERVEURS & CHIFFREMENT EN TEMPS RÉEL (SANS SERVEUR EXTERNE)
-// Chaque serveur possède sa propre économie (prix, drops, XP/Or), sa propre fluctuation de marché
-// et un état compressé/chiffré en temps réel pour alléger la mémoire et l'export.
+// ---------- MODULE SERVEURS & CHIFFREMENT EN TEMPS RÉEL
 const SERVER_LIVE_STATE = {};
 
 function ensureServerLiveState(srvName){
@@ -1961,7 +1933,6 @@ function ensureServerLiveState(srvName){
   return SERVER_LIVE_STATE[name];
 }
 
-// Clé légère dérivée du nom de serveur pour le chiffrement XOR + base64
 function deriveServerCipherKey(srvName){
   const seed = "AETH_SRV_" + (srvName || "Aethelgard") + "_2026";
   const key = [];
@@ -1973,7 +1944,6 @@ function deriveServerCipherKey(srvName){
   return key;
 }
 
-// Chiffrement/déchiffrement réversible léger en temps réel (XOR + Base64 compact)
 function cipherRealtimePayload(jsonStr, srvName){
   const key = deriveServerCipherKey(srvName);
   const bytes = new TextEncoder().encode(jsonStr);
@@ -2001,7 +1971,6 @@ function decipherRealtimePayload(cipherText, srvName){
   return new TextDecoder().decode(plain);
 }
 
-// Snapshot allégé en temps réel (uniquement les champs essentiels du personnage et du serveur)
 function buildLightweightRealtimeSnapshot(){
   if(!P) return null;
   const srvState = ensureServerLiveState(currentSrvName);
@@ -2087,21 +2056,22 @@ function switchServerLive(targetSrv){
   srvW();
 }
 
+// ---------- MODULE MULTIJOUEUR TEMPS RÉEL (AUTO-CONNEXION WEBSOCKET + AETH_BATCH + BROADCAST)
+const DEFAULT_RELAY_WSS = "wss://aethelgard-relay.onrender.com";
+let relayReconnectTimer = null;
+let relayManualDisconnect = false;
 
-// ---------- MODULE MULTIJOUEUR TEMPS RÉEL (BROADCAST + LOCAL BRIDGE + WEBSOCKET OPTIONNEL)
-// Permet aux joueurs connectés sur le même serveur et la même zone de se voir se déplacer en temps réel,
-// avec paquets chiffrés légers et rendu sprite des autres joueurs sur le canvas.
 const MP_STATE = {
   enabled: true,
   clientId: "plr_" + Math.random().toString(36).slice(2, 9),
   channel: null,
   ws: null,
-  wsUrl: "",
-  wsStatus: "Local / Onglets",
-  peers: {}, // peerId -> { id, srv, z, x, y, face, mv, cls, col, name, lv, hp, maxHp, inC, atk, seenAt, pktBytes, chatTxt, chatUntil }
-  chatHistory: [], // { id, srv, z, senderId, name, cls, col, text, ts }
+  wsUrl: DEFAULT_RELAY_WSS,
+  wsStatus: "Connexion auto...",
+  peers: {},
+  chatHistory: [],
   seenChatIds: {},
-  myBubble: null, // { text, until }
+  myBubble: null,
   chatCollapsed: false,
   lastSentAt: 0,
   totalRxPackets: 0,
@@ -2177,7 +2147,6 @@ function broadcastRealtimePeer(force=false){
     }
   } catch(e){}
 
-  // Pont localStorage pour compatibilité multi-fenêtres même sans BroadcastChannel
   try{
     localStorage.setItem("AETH_MP_PULSE_" + currentSrvName, JSON.stringify({
       id: MP_STATE.clientId,
@@ -2186,7 +2155,6 @@ function broadcastRealtimePeer(force=false){
     }));
   } catch(e){}
 
-  // Relais WebSocket optionnel si connecté
   try{
     if(MP_STATE.ws && MP_STATE.ws.readyState === WebSocket.OPEN){
       MP_STATE.ws.send(JSON.stringify(envelope));
@@ -2194,8 +2162,7 @@ function broadcastRealtimePeer(force=false){
   } catch(e){}
 }
 
-
-// ---------- TCHAT RAPIDE DE ZONE (CHIFFRÉ PAR SERVEUR + BULLE AU-DESSUS DU PERSONNAGE)
+// ---------- TCHAT RAPIDE DE ZONE
 function escapeHtmlChat(str){
   return String(str || "")
     .replace(/&/g, "&amp;")
@@ -2269,7 +2236,6 @@ function ingestZoneChatEncrypted(encText, srvHint){
     });
     if(MP_STATE.chatHistory.length > 150) MP_STATE.chatHistory.shift();
 
-    // Affiche une bulle au-dessus du joueur s'il est dans la même zone
     if(msg.senderId === MP_STATE.clientId){
       MP_STATE.myBubble = { text: cleanTxt, until: Date.now() + 4800 };
     } else if(MP_STATE.peers[msg.senderId]){
@@ -2309,15 +2275,12 @@ function sendZoneChatMessage(rawText){
     ts: payloadObj.ts
   };
 
-  // Traitement local immédiat
   ingestZoneChatEncrypted(enc, currentSrvName);
 
-  // Diffusion aux autres onglets / fenêtres
   try{
     if(MP_STATE.channel) MP_STATE.channel.postMessage(envelope);
   } catch(e){}
 
-  // Diffusion via localStorage bridge
   try{
     localStorage.setItem("AETH_MP_CHAT_" + currentSrvName, JSON.stringify({
       mid,
@@ -2326,10 +2289,17 @@ function sendZoneChatMessage(rawText){
     }));
   } catch(e){}
 
-  // Diffusion via relais WebSocket optionnel
   try{
     if(MP_STATE.ws && MP_STATE.ws.readyState === WebSocket.OPEN){
-      MP_STATE.ws.send(JSON.stringify(envelope));
+      MP_STATE.ws.send(JSON.stringify({
+        ...envelope,
+        mid,
+        z: cur,
+        senderId: MP_STATE.clientId,
+        name: P.name || P.cls,
+        cls: P.cls,
+        text: clean
+      }));
     }
   } catch(e){}
 }
@@ -2344,6 +2314,140 @@ function sendZoneChatFromInput(){
   const val = inp.value;
   inp.value = "";
   sendZoneChatMessage(val);
+}
+
+function scheduleRelayReconnect(){
+  if(relayManualDisconnect || relayReconnectTimer || !gameOn || !MP_STATE.enabled) return;
+  relayReconnectTimer = setTimeout(()=>{
+    relayReconnectTimer = null;
+    if(gameOn && MP_STATE.enabled && !relayManualDisconnect){
+      connectMultiplayerRelay(MP_STATE.wsUrl || DEFAULT_RELAY_WSS, true);
+    }
+  }, 3500);
+}
+
+function handleIncomingRelayMessage(rawData){
+  let msg = null;
+  try{
+    msg = JSON.parse(typeof rawData === "string" ? rawData : String(rawData || ""));
+  } catch(e){ return; }
+  if(!msg) return;
+
+  if(msg.type === "AETH_BATCH" && Array.isArray(msg.items)){
+    msg.items.forEach(item => {
+      if(!item) return;
+      if(item.type === "AETH_PEER_LEAVE" && item.id){
+        delete MP_STATE.peers[item.id];
+      } else if(item.type === "AETH_PEER_ENC" && item.enc){
+        ingestPeerEncryptedFrame(item.enc, item.srv);
+      } else if(item.type === "AETH_ZONE_CHAT"){
+        if(item.enc) ingestZoneChatEncrypted(item.enc, item.srv);
+        if(item.text && item.senderId && item.senderId !== MP_STATE.clientId && (!item.srv || item.srv === currentSrvName)){
+          const mid = item.mid || ("ws_" + item.senderId + "_" + (item.ts || Date.now()));
+          if(!MP_STATE.seenChatIds[mid]){
+            MP_STATE.seenChatIds[mid] = 1;
+            const cleanTxt = String(item.text).trim().slice(0, 140);
+            if(cleanTxt){
+              MP_STATE.chatHistory.push({
+                mid, srv: item.srv || currentSrvName, z: item.z || cur,
+                senderId: item.senderId, name: item.name || item.cls || "Joueur",
+                cls: item.cls || "Iop", text: cleanTxt, ts: item.ts || Date.now()
+              });
+              if(MP_STATE.peers[item.senderId]){
+                MP_STATE.peers[item.senderId].chatTxt = cleanTxt;
+                MP_STATE.peers[item.senderId].chatUntil = Date.now() + 4800;
+              }
+              if((item.z || cur) === cur){
+                renderZoneChat();
+                if(MP_STATE.chatCollapsed) toast("💬 " + (item.name || item.cls) + " : " + cleanTxt);
+              }
+            }
+          }
+        }
+      }
+    });
+    return;
+  }
+
+  if(msg.type === "AETH_PEER_LEAVE" && msg.id){
+    delete MP_STATE.peers[msg.id];
+    return;
+  }
+  if(msg.type === "AETH_PEER_ENC" && msg.enc){
+    ingestPeerEncryptedFrame(msg.enc, msg.srv);
+    return;
+  }
+  if(msg.type === "AETH_ZONE_CHAT"){
+    if(msg.enc) ingestZoneChatEncrypted(msg.enc, msg.srv);
+    if(msg.text && msg.senderId && msg.senderId !== MP_STATE.clientId && (!msg.srv || msg.srv === currentSrvName)){
+      const mid = msg.mid || ("ws_" + msg.senderId + "_" + (msg.ts || Date.now()));
+      if(!MP_STATE.seenChatIds[mid]){
+        MP_STATE.seenChatIds[mid] = 1;
+        const cleanTxt = String(msg.text).trim().slice(0, 140);
+        if(!cleanTxt) return;
+        MP_STATE.chatHistory.push({
+          mid, srv: msg.srv || currentSrvName, z: msg.z || cur,
+          senderId: msg.senderId, name: msg.name || msg.cls || "Joueur",
+          cls: msg.cls || "Iop", text: cleanTxt, ts: msg.ts || Date.now()
+        });
+        if(MP_STATE.peers[msg.senderId]){
+          MP_STATE.peers[msg.senderId].chatTxt = cleanTxt;
+          MP_STATE.peers[msg.senderId].chatUntil = Date.now() + 4800;
+        }
+        if((msg.z || cur) === cur){
+          renderZoneChat();
+          if(MP_STATE.chatCollapsed) toast("💬 " + (msg.name || msg.cls) + " : " + cleanTxt);
+        }
+      }
+    }
+  }
+}
+
+function connectMultiplayerRelay(customUrl, silent=false){
+  const url = (customUrl !== undefined ? customUrl : DEFAULT_RELAY_WSS).trim();
+  if(MP_STATE.ws && (MP_STATE.ws.readyState === WebSocket.OPEN || MP_STATE.ws.readyState === WebSocket.CONNECTING) && MP_STATE.wsUrl === url){
+    return;
+  }
+  if(MP_STATE.ws){
+    try{
+      MP_STATE.ws.onclose = null;
+      MP_STATE.ws.onerror = null;
+      MP_STATE.ws.close();
+    } catch(e){}
+    MP_STATE.ws = null;
+  }
+  relayManualDisconnect = !url;
+  if(relayReconnectTimer){
+    clearTimeout(relayReconnectTimer);
+    relayReconnectTimer = null;
+  }
+  if(!url){
+    MP_STATE.wsUrl = "";
+    MP_STATE.wsStatus = "Local / Onglets";
+    return;
+  }
+  try{
+    MP_STATE.wsUrl = url;
+    MP_STATE.wsStatus = "Connexion...";
+    const socket = new WebSocket(url);
+    MP_STATE.ws = socket;
+    socket.onopen = () => {
+      MP_STATE.wsStatus = "Connecté (WebSocket)";
+      if(!silent) toast("🟢 Relais multijoueur connecté");
+      broadcastRealtimePeer(true);
+    };
+    socket.onmessage = ev => handleIncomingRelayMessage(ev.data);
+    socket.onclose = () => {
+      MP_STATE.wsStatus = "Reconnexion auto...";
+      scheduleRelayReconnect();
+    };
+    socket.onerror = () => {
+      MP_STATE.wsStatus = "Reconnexion auto...";
+    };
+  } catch(err){
+    MP_STATE.wsStatus = "Reconnexion auto...";
+    scheduleRelayReconnect();
+  }
 }
 
 function initRealtimeMultiplayer(){
@@ -2365,6 +2469,9 @@ function initRealtimeMultiplayer(){
     } catch(e){}
   }
   broadcastRealtimePeer(true);
+  if(!relayManualDisconnect){
+    connectMultiplayerRelay(MP_STATE.wsUrl || DEFAULT_RELAY_WSS, true);
+  }
 }
 
 window.addEventListener("storage", ev => {
@@ -2407,59 +2514,6 @@ window.addEventListener("beforeunload", () => {
   } catch(e){}
 });
 
-function connectMultiplayerRelay(customUrl){
-  const url = (customUrl || ($("mpWsInput") && $("mpWsInput").value) || "").trim();
-  if(MP_STATE.ws){
-    try{ MP_STATE.ws.close(); } catch(e){}
-    MP_STATE.ws = null;
-  }
-  if(!url){
-    MP_STATE.wsUrl = "";
-    MP_STATE.wsStatus = "Local / Onglets";
-    toast("🌐 Mode Multijoueur Local / Multi-onglets actif.");
-    mpW();
-    return;
-  }
-  try{
-    MP_STATE.wsUrl = url;
-    MP_STATE.wsStatus = "Connexion...";
-    const socket = new WebSocket(url);
-    MP_STATE.ws = socket;
-    socket.onopen = () => {
-      MP_STATE.wsStatus = "Connecté (WebSocket)";
-      toast("🟢 Relais multijoueur connecté : " + url);
-      broadcastRealtimePeer(true);
-      if(!$("win").classList.contains("hidden")) mpW();
-    };
-    socket.onmessage = ev => {
-      try{
-        const raw = typeof ev.data === "string" ? ev.data : "";
-        const msg = JSON.parse(raw);
-        if(msg && msg.type === "AETH_PEER_LEAVE" && msg.id){
-          delete MP_STATE.peers[msg.id];
-          return;
-        }
-        if(msg && msg.type === "AETH_PEER_ENC" && msg.enc){
-          ingestPeerEncryptedFrame(msg.enc, msg.srv);
-        } else if(msg && msg.type === "AETH_ZONE_CHAT" && msg.enc){
-          ingestZoneChatEncrypted(msg.enc, msg.srv);
-        }
-      } catch(e){}
-    };
-    socket.onclose = () => {
-      MP_STATE.wsStatus = "Déconnecté (repli local)";
-      if(!$("win").classList.contains("hidden")) mpW();
-    };
-    socket.onerror = () => {
-      MP_STATE.wsStatus = "Erreur relais (repli local)";
-    };
-    mpW();
-  } catch(err){
-    MP_STATE.wsStatus = "URL invalide";
-    toast("❌ URL WebSocket invalide.");
-  }
-}
-
 function pruneStalePeers(){
   const now = Date.now();
   for(const pid of Object.keys(MP_STATE.peers)){
@@ -2489,7 +2543,6 @@ function drawMultiplayerPeers(c){
     const animState = peer.atk ? "atk" : (peer.mv ? "walk" : "idle");
     const scale = inC ? 1.05 : 0.96;
 
-    // Légère teinte bleutée/dorée pour distinguer les autres joueurs connectés
     c.save();
     hero(c, px, py, pCls, pCol, pEq, animTick, animState, peer.face ? 1 : 0, scale);
     c.font = "bold 11px sans-serif";
@@ -2518,7 +2571,6 @@ function drawMultiplayerPeers(c){
     }
     c.restore();
   });
-  // Bulle de tchat au-dessus de ton propre personnage
   if(MP_STATE.myBubble && Date.now() < MP_STATE.myBubble.until){
     c.save();
     c.font = "bold 11px sans-serif";
@@ -2533,38 +2585,6 @@ function drawMultiplayerPeers(c){
     c.fillText(MP_STATE.myBubble.text, P.x, by + 14);
     c.restore();
   }
-}
-
-function mpW(){
-  if(inC) return toast("Impossible en plein combat !");
-  pruneStalePeers();
-  const zonePeers = getZonePeers(cur);
-  const allPeers = Object.values(MP_STATE.peers);
-  let h = `<h3>👥 Multijoueur Temps Réel (${currentSrvName})</h3>`;
-  h += `<p><small>État : <b style="color:#2ecc71">${MP_STATE.wsStatus}</b> · Envoyés : <b>${MP_STATE.totalTxPackets}</b> · Reçus : <b>${MP_STATE.totalRxPackets}</b><br>Les joueurs sur le même serveur (<b>${currentSrvName}</b>) et la même zone (<b>${(Z[cur]&&Z[cur].n)||cur}</b>) apparaissent en direct avec leurs déplacements chiffrés.</small></p>`;
-  h += `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">`;
-  h += `<button onclick="MP_STATE.enabled=!MP_STATE.enabled;toast(MP_STATE.enabled?'🟢 Multijoueur activé':'🔴 Multijoueur masqué');mpW()">${MP_STATE.enabled ? "🟢 Actif (Masquer/Pause)" : "🔴 En pause (Réactiver)"}</button>`;
-  h += `<button onclick="broadcastRealtimePeer(true);mpW()">📡 Forcer synchro</button>`;
-  h += `</div>`;
-  h += `<h4>Joueurs visibles dans cette zone (${zonePeers.length}) · Sur le serveur (${allPeers.length})</h4>`;
-  if(!allPeers.length){
-    h += `<div class=it><span><i>Aucun autre joueur détecté pour l’instant. Ouvre un 2e onglet ou connecte un relais WebSocket pour tester en direct.</i></span></div>`;
-  } else {
-    allPeers.forEach(p => {
-      const sameZone = p.z === cur;
-      const zLabel = (Z[p.z] && Z[p.z].n) || p.z;
-      h += `<div class=it style="border-color:${sameZone?'#2ecc71':'#5c4a3b'}">`;
-      h += `<div><b style="color:#85c1e9">${p.name || p.cls}</b> <small>(${p.cls} Niv.${p.lv || 1})</small><br><small>Zone : <b>${zLabel}</b> ${sameZone ? '<span style="color:#2ecc71">● Visible ici</span>' : '<span style="color:#aaa">· Autre zone</span>'} · Paquet : ${p.pktBytes || 0} o</small></div>`;
-      h += `</div>`;
-    });
-  }
-  h += `<h4>🔌 Relais WebSocket Externe (Optionnel — multi-PC distant)</h4>`;
-  h += `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">`;
-  h += `<input id="mpWsInput" type="text" value="${MP_STATE.wsUrl}" placeholder="Ex: wss://ton-relais.example.com" style="flex:1;min-width:200px;padding:6px;background:#363028;color:#fff;border:1px solid #8c7355">`;
-  h += `<button onclick="connectMultiplayerRelay()">Connecter</button>`;
-  h += `<button onclick="connectMultiplayerRelay('')" style="background:#5c4a3b">Mode Local</button>`;
-  h += `</div>`;
-  win(h);
 }
 
 function si(){currentSrvName=$("srv").value;SV=SRV[currentSrvName];$("sinfo").textContent=SV.t;renderMenuSaveBox()}
