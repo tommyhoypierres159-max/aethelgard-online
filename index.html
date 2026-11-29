@@ -2661,126 +2661,98 @@ const OA=applyGameState;applyGameState=function(){const r=OA.apply(this,argument
 })();
 
 
-/* === EXTENSION VILLES : 8 cités, PNJ de quêtes principales, 219 quêtes toutes accessibles === */
+/* === EXTENSION VILLES v2 : 8 cités + 6 villages, nouveaux PNJ et 144 nouvelles quêtes (total 219) === */
 (()=>{
-  const TW=[{t:1,n:"Verdeval",k:"Cité des Prairies"},{t:2,n:"Sombrebois",k:"Bastion des Forêts Noires"},{t:3,n:"Brumemare",k:"Cité des Marais"},{t:4,n:"Pierrehaute",k:"Forteresse des Montagnes"},{t:5,n:"Givremont",k:"Citadelle de la Toundra"},{t:6,n:"Sablor",k:"Oasis du Désert Ardent"},{t:7,n:"Cendrebrasier",k:"Forge des Volcans"},{t:8,n:"Profondor",k:"Cité des Abysses"}];
+  const TW=[
+   {t:1,n:"Verdeval",k:"Cité des Prairies",npc:["Capitaine Aldric","Maître-meunier Pierrot","Sage-femme Jovette","Aubergiste Marthe","Marchand Colin"]},
+   {t:2,n:"Sombrebois",k:"Bastion des Forêts Noires",npc:["Capitaine Ysoré","Bûcheron-chef Hagen","Voyante Morwenna","Aubergiste Brunhild","Colporteur Vik"]},
+   {t:3,n:"Brumemare",k:"Cité des Marais",npc:["Capitaine Ysmène","Maître-tourbier Gudrun","Guérisseur Fennec","Aubergiste Odile","Passeur Marek"]},
+   {t:4,n:"Pierrehaute",k:"Forteresse des Montagnes",npc:["Capitaine Thorgrim","Maître-tailleur Brandur","Rune-sage Eitri","Aubergiste Thyra","Marchand Haldor"]},
+   {t:5,n:"Givremont",k:"Citadelle de la Toundra",npc:["Capitaine Sigrun","Maître-pêcheur Gunnar","Chamane Aslaug","Aubergiste Ragna","Trappeur Leif"]},
+   {t:6,n:"Sablor",k:"Oasis du Désert Ardent",npc:["Capitaine Nasir","Maître-caravanier Hakim","Devineresse Jamila","Aubergiste Soraya","Marchand Tahir"]},
+   {t:7,n:"Cendrebrasier",k:"Forge des Volcans",npc:["Capitaine Magnar","Maître-fondeur Orrin","Pyromancienne Zéphyra","Aubergiste Brunnel","Marchand Skarn"]},
+   {t:8,n:"Profondor",k:"Cité des Abysses",npc:["Capitaine Thalassa","Maître-plongeur Nérée","Oracle Abyssine","Aubergiste Coralie","Marchand Pélage"]}];
+  const VL=[
+   {id:"vil_1",n:"Ombrelune",t:2,tg:[-11,-5],col:"#5b3a8c",tint:"rgba(20,30,70,.14)",deco:["🌲","🍄","🦉"],z:[1,3,4,2],npc:["Doyen Elric","Archère Lyra","Cueilleur Bran","Veilleuse Ysolde","Conteur Aubin"]},
+   {id:"vil_2",n:"Lucioles",t:3,tg:[-10,6],col:"#2e7d4f",tint:"rgba(30,80,50,.14)",deco:["🪷","🐸","🕯️"],z:[0,2,5,3],npc:["Ancienne Gwenaëlle","Piégeur Rémy","Herboriste Tamsin","Sage Bastiane","Batelier Corentin"]},
+   {id:"vil_3",n:"Aiguemont",t:4,tg:[6,-9],col:"#6c7a89",tint:"rgba(90,90,110,.12)",deco:["⛰️","🦅","🪨"],z:[1,2,4,5],npc:["Thane Rurik","Archer Halvard","Mineur Brunar","Rune-lectrice Sigrid","Forgeron Eldar"]},
+   {id:"vil_4",n:"Nordheim",t:5,tg:[11,-1],col:"#3a7ca5",tint:"rgba(120,170,230,.16)",deco:["❄️","⛄","🌨️"],z:[0,3,4,5],npc:["Jarl Hallgrim","Chasseuse Ylva","Pêcheur Torsten","Skalde Bjarni","Aubergiste Ingrid"]},
+   {id:"vil_5",n:"Dunes-d’Or",t:6,tg:[3,8],col:"#c9a227",tint:"rgba(230,170,50,.14)",deco:["🌵","🐪","☀️"],z:[0,1,3,5],npc:["Émir Khalil","Archère Rania","Caravanier Omar","Astrologue Yasmine","Danseuse Nour"]},
+   {id:"vil_6",n:"Braise-Noire",t:7,tg:[-6,-4],col:"#b03a1a",tint:"rgba(210,70,20,.14)",deco:["🔥","🌋","⚒️"],z:[0,2,3,4],npc:["Forgemaître Cendral","Chasseur Vulkan","Mineuse Scoria","Sage Ignis","Apprenti Étincelle"]}];
   const ISL=["brumelande","cendrelac","hautefaille","givreval","sahariel","volkar","abyssia","astralis"];
   const tid=t=>"town_"+t;
-  // role, nom, couleur, chapeau, x, y, répliques
-  const ROLES=[
-    ["chron","Chroniqueur de ","#5b2c83","#f4d03f",460,250,["Je consigne la Grande Chronique : mes quêtes principales font avancer toute la région.","Chaque champion vaincu s’écrit dans le grand livre."]],
-    ["chass","Maître-chasseur de ","#7b3f1d","#b9770e",230,340,["Les traques ne se font pas en un jour : reviens avec des trophées.","Les monstres rôdent autour de la ville."]],
-    ["recol","Intendant des récoltes de ","#1e6b3a","#d4ac0d",690,340,["Il nous faut du bois, encore du bois !","Les caravanes ne passent que si nos entrepôts sont pleins."]],
-    ["aub","Aubergiste de ","#a04000","#e5e7e9",340,175,["Une chambre, un repas chaud ? Les héros sont toujours les bienvenus.","On raconte que des sceaux dorment au-delà de la mer."]],
-    ["garde","Garde de ","#566573","#aeb6bf",580,175,["Restez sur les routes marquées.","Les champions des régions voisines sont redoutables."]],
-    ["barde","Barde de ","#884ea0","#f5b7b1",460,430,["♪ La, la… l’Ombre recule devant les braves ! ♪","Je compose la ballade du prochain champion."]]
-  ];
-  const lenQ=(q,k,m)=>{q.c=Math.round(q.c*k);q.xp=Math.round(q.xp*m);q.g=Math.round(q.g*m)};
-  function link(gx,gy){const id=GMAP[gy]&&GMAP[gy][gx];if(!id||!Z[id])return;const x=Z[id].x=Z[id].x||{};
-    [["n",gx,gy-1],["s",gx,gy+1],["w",gx-1,gy],["e",gx+1,gy]].forEach(([k,a,b])=>{const n=GMAP[b]&&GMAP[b][a];if(n)x[k]=n;else delete x[k]})}
+  // Équipements de récompense (un set par ville et par village)
+  const SL=[["head","Heaume"],["cape","Manteau"],["weapon","Lame"],["amulet","Talisman"]],COL=["#cd7f32","#58d68d","#5dade2","#aeb6bf","#85c1e9","#f4d03f","#e67e22","#a569bd"];
+  const mkIt=(id,suf,T,m)=>SL.forEach(([s,nm])=>{const zl=(T-1)*12+2,it={n:nm+" "+suf,t:s,lv:Math.max(1,zl-1),col:COL[T-1],p:Math.round((60+zl*zl*.9)*m)};if(s=="weapon")it.at=Math.round((3+zl*2.2)*m);else it.hp=Math.round((8+zl*3)*m*(s=="amulet"?.8:1));IT[id+"_"+s]=it});
+  TW.forEach(w=>mkIt("rw"+w.t,"de "+w.n,w.t,1.3));VL.forEach(v=>mkIt("rv_"+v.id,"de "+v.n,v.t,1.15));
+  const link=(gx,gy)=>{const id=GMAP[gy]&&GMAP[gy][gx];if(!id||!Z[id])return;const x=Z[id].x=Z[id].x||{};[["n",gx,gy-1],["s",gx,gy+1],["w",gx-1,gy],["e",gx+1,gy]].forEach(([k,a,b])=>{const n=GMAP[b]&&GMAP[b][a];if(n)x[k]=n;else delete x[k]})};
+  const mkNpc=(id,n,z,x,y,c,h,l)=>{NP[id]={id,n,z,x,y,b:[x-60,x+60,y-25,y+25],c,h,l,w:R(0,100),o:R(0,500),tx:x,ty:y,tx0:x,ty0:y}};
+  const desc=(d,nm)=>{if(d[0]=="kill"){const zn=Z[d[3]];return (d[2]==1?"Terrasse ":"Vaincs "+d[2]+" ")+MON[d[1]].n+" dans « "+zn.n+" » ["+(zn.gx-GX0)+","+(zn.gy-GY0)+"]."}
+    if(d[0]=="bring")return "Rapporte "+d[2]+" × "+IT[d[1]].n+".";return "Parle "+d[2]+" fois à "+nm+" pour recueillir les témoignages."};
+  // r = {s:code, npc:id, nm:nom, names:[...], defs:[[type,k,c,zone]...], rew:objet}
+  function mkQuests(loc,T,place,roles){const zl=(T-1)*12+2;
+    roles.forEach(r=>{let prev=null;r.defs.forEach((d,j)=>{const id="nq_"+loc+"_"+r.s+"_"+(j+1),last=j==r.defs.length-1;
+      Q.push({id,npc:r.npc,n:r.names[j]+" — "+place,t:d[0],k:d[1],c:d[2],xp:Math.round(xpn(zl)*.05*(j+1)),g:zl*30*(j+1),it:last?r.rew:(j==1?"p_"+T:null),req:prev,d:desc(d,r.nm),loc});prev=id})})}
   function build(){
     if(window.__aethTownsReady)return;
     if(!GMAP.some(r=>r.some(id=>id&&id.startsWith("m_"))))return;
     window.__aethTownsReady=true;
-    const touched=[];
-    TW.forEach(tw=>{
-      const a=tw.t*2.4,r=Math.min(tw.t*1.9+1,11);
-      const tx=Math.max(1,Math.min(GW-2,Math.round(GX0+r*Math.cos(a)))),ty=Math.max(1,Math.min(GH-2,Math.round(GY0+r*Math.sin(a)*.8)));
-      const cells=[];for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const id=GMAP[gy][gx];if(id&&id.startsWith("m_"))cells.push([gx,gy,id,Math.hypot(gx-tx,gy-ty)])}
-      cells.sort((p,q)=>p[3]-q[3]);
-      const put=(c,newId)=>{delete Z[c[2]];GMAP[c[1]][c[0]]=newId;Z[newId].gx=c[0];Z[newId].gy=c[1];touched.push([c[0],c[1]])};
-      Z[tid(tw.t)]={n:"🏛️ "+tw.n+" · "+tw.k,bg:BG[tw.t-1],x:{},m:[],town:1,tier:tw.t,zl:(tw.t-1)*12+2,sd:tw.t*13};
-      put(cells[0],tid(tw.t));
-      for(let i=0;i<6;i++)put(cells[i+1],"w"+tw.t+"_"+i);
-      ROLES.forEach(([s,nm,c,h,x,y,l])=>{const id=tid(tw.t)+"_"+s;
-        NP[id]={id,n:nm+tw.n,z:tid(tw.t),x,y,b:[x-70,x+70,y-30,y+30],c,h,l:l.concat(["Bienvenue à "+tw.n+", "+tw.k+"."]),w:R(0,100),o:R(0,500),tx:x,ty:y,tx0:x,ty0:y}});
+    // Les anciennes quêtes de régions sont remplacées par les nouvelles quêtes des PNJ de villes
+    for(let i=Q.length-1;i>=0;i--)if(/^w\d_\d[abc]$/.test(Q[i].id))Q.splice(i,1);
+    // Quêtes du village de départ et de l’archipel : plus longues
+    Q.forEach(q=>{if(["q1","q1c","q2","q2b","q4","q4b","q3"].includes(q.id)){lenQ(q,{q1:4,q1c:3.75,q2:3.75,q2b:3,q4:4,q4b:3.5,q3:3.4}[q.id],1.5);q.d=q.d.replace(/\d+/,q.c)}else if(q.arc&&(q.t==="kill"||q.t==="bring")&&q.c>1)lenQ(q,1.5,1.25)});
+    const touched=[],place=(tg,newId,fn)=>{const cells=[];for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const id=GMAP[gy][gx];if(id&&id.startsWith("m_"))cells.push([gx,gy,id,Math.hypot(gx-tg[0],gy-tg[1])])}
+      cells.sort((a,b)=>a[3]-b[3]);const c=cells[0];delete Z[c[2]];fn(c);GMAP[c[1]][c[0]]=newId;Z[newId].gx=c[0];Z[newId].gy=c[1];touched.push([c[0],c[1]])};
+    TW.forEach(tw=>{const T=tw.t,a=T*2.4,r=Math.min(T*1.9+1,11);
+      const tg=[Math.max(1,Math.min(GW-2,Math.round(GX0+r*Math.cos(a)))),Math.max(1,Math.min(GH-2,Math.round(GY0+r*Math.sin(a)*.8)))];
+      place(tg,tid(T),()=>{Z[tid(T)]={n:"🏛️ "+tw.n+" · "+tw.k,bg:BG[T-1],x:{},m:[],town:1,tier:T,zl:(T-1)*12+2,sd:T*13}});
+      for(let i=0;i<6;i++)place(tg,"w"+T+"_"+i,()=>{});
+      const P0=tid(T)+"_",wz=i=>"w"+T+"_"+i,mon=(z,j)=>wz(z)+"_"+j,N=tw.npc;
+      mkNpc(P0+"garde",N[0],tid(T),460,250,"#566573","#aeb6bf",["Je commande la garde de "+tw.n+".","Chaque meute abattue protège nos remparts."]);
+      mkNpc(P0+"art",N[1],tid(T),230,340,"#7b3f1d","#d4ac0d",["Il me faut des matériaux, et vite.","Mon atelier ne désemplit pas."]);
+      mkNpc(P0+"sage",N[2],tid(T),690,340,"#884ea0","#f5b7b1",["Les anciens savent ce que cache la région.","Reviens me voir, j’ai d’autres épreuves."]);
+      mkNpc(P0+"aub",N[3],tid(T),340,175,"#a04000","#e5e7e9",["Bienvenue à "+tw.n+", "+tw.k+". Une chambre ?","On raconte que des sceaux dorment au-delà de la mer."]);
+      mkNpc(P0+"mar",N[4],tid(T),580,175,"#2c7a7b","#f9e79f",["Meilleurs prix du continent !","Les caravanes passent, les héros aussi."]);
+      mkQuests(tid(T),T,tw.n,[
+        {s:"g",npc:P0+"garde",nm:N[0],rew:"rw"+T+"_weapon",names:["Ronde de nuit","Patrouille des lisières","Chasse aux meutes","Le siège de la garde"],defs:[["kill",mon(0,1),45,wz(0)],["kill",mon(1,2),55,wz(1)],["kill",mon(2,3),65,wz(2)],["kill",mon(3,0),80,wz(3)]]},
+        {s:"a",npc:P0+"art",nm:N[1],rew:"rw"+T+"_head",names:["Commande urgente","Réserves d’hiver","Le grand chantier","Livraison royale"],defs:[["bring","r_"+T+"_Bois",40],["bring","r_"+T+"_Pierre",50],["bring","r_"+T+"_Minerai",60],["bring","r_"+T+"_Fibre",70]]},
+        {s:"s",npc:P0+"sage",nm:N[2],rew:"rw"+T+"_cape",names:["Murmures du passé","Rituel de protection","Philtres et potions","Le défi du champion"],defs:[["talk",P0+"sage",3],["kill",mon(4,2),60,wz(4)],["bring","p_"+T,8],["kill",mon(5,4),2,wz(5)]]}]);
+    });
+    VL.forEach(v=>{const T=v.t,P0=v.id+"_",wz=i=>"w"+T+"_"+v.z[i],mon=(i,j)=>wz(i)+"_"+j,N=v.npc;
+      place([GX0+v.tg[0],GY0+v.tg[1]],v.id,()=>{Z[v.id]={n:"🏘️ Village de "+v.n,bg:BG[T-1],x:{},m:[],vil:1,tier:T,zl:(T-1)*12+2,sd:T*29}});
+      [["chef",460,175,v.col],["chass",210,215,"#7b3f1d"],["recol",710,215,"#1e6b3a"],["sage",260,320,"#34495e"],["amb",670,330,"#a04000"]].forEach(([s,x,y,c],i)=>mkNpc(P0+s,N[i],v.id,x,y,c,i?"#d5d8dc":"#f4d03f",i==4?["Bienvenue à "+v.n+" !","Les puits d’ici soignent gratuitement."]:["Ici, à "+v.n+", on parle d’abord des choses utiles."]));
+      mkQuests(v.id,T,v.n,[
+        {s:"chef",npc:P0+"chef",nm:N[0],rew:"rv_"+v.id+"_amulet",names:["Défense du village","Le champion de la région"],defs:[["kill",mon(0,2),60,wz(0)],["kill",mon(3,4),2,wz(3)]]},
+        {s:"chass",npc:P0+"chass",nm:N[1],rew:"rv_"+v.id+"_weapon",names:["La battue","La grande battue"],defs:[["kill",mon(1,3),70,wz(1)],["kill",mon(2,1),80,wz(2)]]},
+        {s:"recol",npc:P0+"recol",nm:N[2],rew:"rv_"+v.id+"_head",names:["Récolte d’automne","Entrepôts pleins"],defs:[["bring","r_"+T+"_Fibre",60],["bring","r_"+T+"_Pierre",70]]},
+        {s:"sage",npc:P0+"sage",nm:N[3],rew:"rv_"+v.id+"_cape",names:["Les anciens récits","Matériaux du rituel"],defs:[["talk",P0+"sage",4],["bring","r_"+T+"_Minerai",65]]}]);
     });
     for(let i=ZS.length-1;i>=0;i--)if(!Z[ZS[i]])ZS.splice(i,1);
     const seen=new Set();touched.forEach(([gx,gy])=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const k=(gx+dx)+","+(gy+dy);if(!seen.has(k)){seen.add(k);link(gx+dx,gy+dy)}}));
-    lengthen();achievements();
-  }
-  // Quêtes : les 144 quêtes de régions sont distribuées par les PNJ des villes, en chaînes longues de 18 étapes par palier.
-  function lengthen(){
-    if(window.__aethQuestsLong)return;window.__aethQuestsLong=true;
-    Q.forEach(q=>{if(["q1","q1c","q2","q2b","q4","q4b","q3"].includes(q.id)){const o=q.c;lenQ(q,{q1:4,q1c:3.75,q2:3.75,q2b:3,q4:4,q4b:3.5,q3:3.4}[q.id],1.5);q.d=q.d.replace(/\d+/,q.c)}
-      else if(q.arc&&(q.t==="kill"||q.t==="bring")&&q.c>1)lenQ(q,1.5,1.25)});
-    TW.forEach(tw=>{const t=tw.t,pre=tid(t)+"_";for(let i=0;i<6;i++){
-      const wid="w"+t+"_"+i,zn=Z[wid],co="["+(zn.gx-GX0)+","+(zn.gy-GY0)+"]";
-      const qa=Q.find(q=>q.id===wid+"a"),qb=Q.find(q=>q.id===wid+"b"),qc=Q.find(q=>q.id===wid+"c");
-      qa.npc=pre+"chass";qb.npc=pre+"recol";qc.npc=pre+"chron";
-      qa.req=i?"w"+t+"_"+(i-1)+"a":null;qb.req=i?"w"+t+"_"+(i-1)+"b":null;qc.req=i?"w"+t+"_"+(i-1)+"c":null;
-      lenQ(qa,3,1.5);lenQ(qb,3,1.5);qc.xp=Math.round(qc.xp*1.5);qc.g=Math.round(qc.g*1.5);
-      qa.d="Traque "+qa.c+" "+MON[qa.k].n+" dans « "+zn.n+" » "+co+", région de "+tw.n+".";
-      qb.d="Rapporte "+qb.c+" Bois T"+t+" récoltés dans « "+zn.n+" » "+co+".";
-      qc.n="⭐ Principale — Champion : "+zn.n;qc.d="Quête principale : terrasse le champion de « "+zn.n+" » "+co+" pour la Chronique de "+tw.n+".";
-      NP["b_"+wid]={id:"b_"+wid,n:"Éclaireur de "+tw.n,z:wid,x:70,y:330,b:[70,70,330,330],c:"#5c4028",h:"#d4af37",l:["Les missions se prennent à "+tw.n+" : vois le Maître-chasseur."],w:0,o:0,tx:70,ty:330,tx0:70,ty0:330}}});
-  }
-  // Succès : villes, chaînes de quêtes, chapitres d’îles, nombre de quêtes terminées.
-  function achievements(){
+    // Succès
     TW.forEach(tw=>AC.push({n:"Citoyen de "+tw.n,d:"Visiter "+tw.n+", "+tw.k,f:()=>S.z[tid(tw.t)],g:tw.t*200,x:tw.t*150}));
     AC.push({n:"Grand voyageur",d:"Visiter les 8 cités du continent",f:()=>TW.every(t=>S.z[tid(t.t)]),g:5000,x:3000});
-    TW.forEach(tw=>AC.push({n:"Chronique de "+tw.n,d:"Terminer les 18 quêtes de la région de "+tw.n,f:()=>qs["w"+tw.t+"_5c"]===2,g:tw.t*1500,x:tw.t*800}));
+    TW.forEach(tw=>AC.push({n:"Chronique de "+tw.n,d:"Terminer les 12 quêtes de "+tw.n,f:()=>Q.filter(q=>q.loc===tid(tw.t)).every(q=>qs[q.id]===2),g:tw.t*1500,x:tw.t*800}));
     ISL.forEach((id,i)=>AC.push({n:"Chapitre : "+id.charAt(0).toUpperCase()+id.slice(1),d:"Terminer les 8 quêtes de l’île",f:()=>qs["archq_"+id+"_8"]===2,g:(i+1)*3000,x:(i+1)*1500}));
     AC.push({n:"Héros d’Aelwen",d:"Terminer la chaîne principale du village",f:()=>qs.q5===2,g:1000,x:600});
     [10,25,50,100,150,219].forEach(n=>AC.push({n:n+" quêtes",d:"Terminer "+n+" quêtes",f:()=>S.q>=n,g:n*60,x:n*40}));
+    VL.forEach(v=>AC.push({n:"Habitant de "+v.n,d:"Visiter le village de "+v.n,f:()=>S.z[v.id],g:v.t*300,x:v.t*200},{n:"Saga de "+v.n,d:"Terminer les 8 quêtes du village de "+v.n,f:()=>Q.filter(q=>q.loc===v.id).every(q=>qs[q.id]===2),g:v.t*2500,x:v.t*1200}));
+    AC.push({n:"Tour des villages",d:"Visiter les 6 villages éparpillés",f:()=>VL.every(v=>S.z[v.id]),g:8000,x:4000},{n:"Légende d’Aethelgard",d:"Terminer toutes les quêtes du jeu",f:()=>Q.every(q=>qs[q.id]===2),g:20000,x:12000});
   }
+  const lenQ=(q,k,m)=>{q.c=Math.round(q.c*k);q.xp=Math.round(q.xp*m);q.g=Math.round(q.g*m)};
   const prevInit=initWorldGrid;initWorldGrid=function(){prevInit.apply(this,arguments);build()};
-  // Décor des villes
+  // Quête verrouillée : le PNJ explique quoi terminer d’abord
+  const t0=talk;talk=function(n){const mine=Q.filter(q=>q.npc===n.id&&qs[q.id]!==2);if(mine.length&&!mine.some(q=>!q.req||qs[q.req]===2)){const q=mine[0],r=Q.find(x=>x.id===q.req);return dlg(n,"J’ai une mission pour toi, mais termine d’abord « "+(r?r.n:q.req)+" ».",[["OK",closeWin]])}t0(n)};
+  // Décor : villes (maisons) et villages (HV + ateliers + puits comme au village de départ)
   const oz=window.zoneArt;
   window.zoneArt=function(z,c){const r=oz(z,c),d=Z[z];
     if(d&&d.town){c.save();[[50,86],[190,76],[320,92],[570,80],[700,92],[830,78]].forEach(([x,y],i)=>{rc(c,x,y,64,46,i%2?"#7b5a3a":"#8d6b45");rc(c,x-6,y-16,76,18,"#8e2f2a");rc(c,x+24,y+22,16,24,"#3a2616")});
       rc(c,425,135,70,8,"#b8a77a");rc(c,440,120,40,16,"#4aa3df");c.font="bold 15px sans-serif";c.textAlign="center";c.fillStyle="#f4d03f";c.fillText(d.n,W/2,36);c.restore()}
-    return r};
-})();
-
-
-/* === EXTENSION : 6 villages éparpillés (HV, ateliers, puits) avec 8 quêtes longues chacun === */
-(()=>{
-  const V=[
-   {id:"vil_1",n:"Ombrelune",t:2,tg:[-11,-5],col:"#5b3a8c",tint:"rgba(20,30,70,.14)",deco:["🌲","🍄","🦉"],z:[1,3,4,2],npc:["Doyenne Maëlys","Traqueur Korin","Herboriste Sélène","Archiviste Orvane","Conteur Bastien"],lore:"le village sous la lune des Forêts Noires"},
-   {id:"vil_2",n:"Lucioles",t:3,tg:[-10,6],col:"#2e7d4f",tint:"rgba(30,80,50,.14)",deco:["🪷","🐸","🕯️"],z:[0,2,5,3],npc:["Ancienne Nérys","Pêcheur Gaspard","Guérisseuse Ondine","Érudit Thalès","Barde Lysandre"],lore:"le village sur pilotis des Marais"},
-   {id:"vil_3",n:"Aiguemont",t:4,tg:[6,-9],col:"#6c7a89",tint:"rgba(90,90,110,.12)",deco:["⛰️","🦅","🪨"],z:[1,2,4,5],npc:["Thane Brokk","Chasseur Hrolf","Mineuse Dagna","Scribe Eirik","Forgeron Torvald"],lore:"la forteresse naine des Montagnes"},
-   {id:"vil_4",n:"Nordheim",t:5,tg:[11,-1],col:"#3a7ca5",tint:"rgba(120,170,230,.16)",deco:["❄️","⛄","🌨️"],z:[0,3,4,5],npc:["Jarl Ivarr","Pisteuse Frida","Cueilleur Ulf","Skalde Rurik","Aubergiste Helga"],lore:"le comptoir des glaces"},
-   {id:"vil_5",n:"Dunes-d’Or",t:6,tg:[3,8],col:"#c9a227",tint:"rgba(230,170,50,.14)",deco:["🌵","🐪","☀️"],z:[0,1,3,5],npc:["Émir Tarek","Chasseuse Samira","Marchand Zayd","Astronome Idris","Conteuse Leïla"],lore:"l’oasis des caravaniers"},
-   {id:"vil_6",n:"Braise-Noire",t:7,tg:[-6,-4],col:"#b03a1a",tint:"rgba(210,70,20,.14)",deco:["🔥","🌋","⚒️"],z:[0,2,3,4],npc:["Maître Vulcan","Dompteur Karn","Fondeuse Ember","Sage Pyrion","Forgeron Cendre"],lore:"la forge au pied du volcan"}
-  ];
-  const ST_=["Traque nocturne","Provisions de siège","Sur la piste","Les témoins","Matériaux de guerre","L’embuscade","Fibres du serment","Le grand défi"];
-  const POS=[["chef",460,175],["chass",210,215],["recol",710,215],["sage",260,320],["amb",670,330]];
-  const link=(gx,gy)=>{const id=GMAP[gy]&&GMAP[gy][gx];if(!id||!Z[id])return;const x=Z[id].x=Z[id].x||{};[["n",gx,gy-1],["s",gx,gy+1],["w",gx-1,gy],["e",gx+1,gy]].forEach(([k,a,b])=>{const n=GMAP[b]&&GMAP[b][a];if(n)x[k]=n;else delete x[k]})};
-  function build(){
-    if(window.__aethVillagesReady||!window.__aethTownsReady)return;window.__aethVillagesReady=true;
-    const touched=[];
-    V.forEach(v=>{
-      const cells=[];for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const id=GMAP[gy][gx];if(id&&id.startsWith("m_"))cells.push([gx,gy,id,Math.hypot(gx-GX0-v.tg[0],gy-GY0-v.tg[1])])}
-      cells.sort((a,b)=>a[3]-b[3]);const c=cells[0];
-      delete Z[c[2]];Z[v.id]={n:"🏘️ Village de "+v.n,bg:BG[v.t-1],x:{},m:[],vil:1,tier:v.t,zl:(v.t-1)*12+2,sd:v.t*29,gx:c[0],gy:c[1]};
-      GMAP[c[1]][c[0]]=v.id;touched.push([c[0],c[1]]);
-      POS.forEach(([s,x,y],i)=>{const id=v.id+"_"+s;NP[id]={id,n:v.npc[i],z:v.id,x,y,b:[x-60,x+60,y-25,y+25],c:i==0?v.col:["#7b3f1d","#1e6b3a","#34495e","#a04000"][i-1],h:i==0?"#f4d03f":"#d5d8dc",l:i==4?["Bienvenue à "+v.n+", "+v.lore+".","Les puits d’ici soignent gratuitement."]:["Ici, à "+v.n+", on parle d’abord des quêtes qui comptent."],w:R(0,100),o:R(0,500),tx:x,ty:y,tx0:x,ty0:y}});
-      // 8 quêtes longues en chaîne
-      const T=v.t,zl=(T-1)*12+2,Wz=v.z.map(i=>"w"+T+"_"+i),K=["Pierre","Minerai","Fibre"];
-      const def=[["kill",Wz[0]+"_0",45],["bring","r_"+T+"_Pierre",40],["kill",Wz[1]+"_1",50],["talk",v.id+"_sage",4],["bring","r_"+T+"_Minerai",45],["kill",Wz[2]+"_2",55],["bring","r_"+T+"_Fibre",50],["kill",Wz[3]+"_4",1]];
-      const who=["chef","chass","recol","sage"];let prev=null;
-      def.forEach((d,j)=>{const id="vq_"+v.id+"_"+(j+1),npc=v.id+"_"+(j==3?"sage":who[j%4]);
-        const zn=d[0]==="kill"?Z[d[1].replace(/_\d$/,"")]:null,co=zn?" ["+(zn.gx-GX0)+","+(zn.gy-GY0)+"]":"";
-        const txt=d[0]==="kill"?(j==7?"Terrasse le champion de « "+zn.n+" »"+co+".":"Vaincs "+d[2]+" "+MON[d[1]].n+" dans « "+zn.n+" »"+co+"."):d[0]==="bring"?"Rapporte "+d[2]+" "+IT[d[1]].n+" aux habitants de "+v.n+".":"Parle "+d[2]+" fois à "+v.npc[3]+" pour recueillir les témoignages.";
-        Q.push({id,npc,n:ST_[j]+" — "+v.n,t:d[0],k:d[1],c:d[2],xp:Math.round(xpn(zl)*.05*(j+1)),g:zl*30*(j+1),req:j<4?null:"vq_"+v.id+"_"+(j-3),d:txt,vil:v.id,stage:j+1})});
-      AC.push({n:"Habitant de "+v.n,d:"Visiter le village de "+v.n,f:()=>S.z[v.id],g:v.t*300,x:v.t*200},{n:"Saga de "+v.n,d:"Terminer les 8 quêtes du village de "+v.n,f:()=>qs["vq_"+v.id+"_8"]===2,g:v.t*2500,x:v.t*1200});
-    });
-    for(let i=ZS.length-1;i>=0;i--)if(!Z[ZS[i]])ZS.splice(i,1);
-    const seen=new Set();touched.forEach(([gx,gy])=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const k=(gx+a)+","+(gy+b);if(!seen.has(k)){seen.add(k);link(gx+a,gy+b)}}));
-    AC.push({n:"Tour des villages",d:"Visiter les 6 villages éparpillés",f:()=>V.every(v=>S.z[v.id]),g:8000,x:4000},{n:"267 quêtes",d:"Terminer les 267 quêtes",f:()=>S.q>=267,g:20000,x:12000});
-  }
-  const prev=initWorldGrid;initWorldGrid=function(){prev.apply(this,arguments);build()};
-  // Décor : mêmes bâtiments que le village de départ (HV + ateliers + puits), ambiance propre à chaque biome
-  const oz=window.zoneArt;
-  window.zoneArt=function(z,c){const r=oz(z,c),d=Z[z];
-    if(d&&d.vil){const v=V.find(x=>x.id===z);c.save();c.fillStyle=v.tint;c.fillRect(0,0,W,H);c.restore();window.artStalls(c);
+    if(d&&d.vil){const v=VL.find(x=>x.id===z);c.save();c.fillStyle=v.tint;c.fillRect(0,0,W,H);c.restore();window.artStalls(c);
       c.save();c.fillStyle="#7d7d86";c.beginPath();c.arc(460,262,30,0,7);c.fill();c.fillStyle="#3b8fd0";c.beginPath();c.arc(460,262,21,0,7);c.fill();
       c.font="26px serif";c.textAlign="center";[[30,200],[890,210],[100,300],[820,320],[520,470],[40,480],[880,478]].forEach(([x,y],i)=>c.fillText(v.deco[i%3],x,y));
       rc(c,320,8,280,26,v.col);c.font="bold 15px sans-serif";c.fillStyle="#fff";c.fillText("Village de "+v.n,460,27);c.restore()}
     return r};
-  const t0=talk;talk=function(n){const mine=Q.filter(q=>q.npc===n.id&&qs[q.id]!==2);if(mine.length&&!mine.some(q=>!q.req||qs[q.req]===2)){const q=mine[0],r=Q.find(x=>x.id===q.req);return dlg(n,"J’ai une mission pour toi, mais termine d’abord « "+(r?r.n:q.req)+" ».",[["OK",closeWin]])}t0(n)};
-  // Interactions : HV, ateliers et puits fonctionnent comme au village de départ
   document.addEventListener("click",e=>{
     if(!e.target||e.target.id!=="cv"||!P||!gameOn||inC||!Z[cur]||!Z[cur].vil)return;
     const r=cv.getBoundingClientRect();if(!r.width)return;const mx=(e.clientX-r.left)*W/r.width,my=(e.clientY-r.top)*H/r.height;
