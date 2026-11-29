@@ -857,7 +857,7 @@ function applyTurn(nextId){
   syncTurnStateFromOrder();
   const a = activeActor;
   if(a.side==="p" && a.id===MP_STATE.clientId){
-    P.pa = maxPa(); P.pm = CL[P.cls].pm;
+    P.pa = maxPa(); P.pm = maxPm();
     dmgT.push({ x: P.x, y: P.y-84, t: "⚔️ À toi !", c: "#f7dc6f", a: 1 });
   } else if(a.side==="p" && a.ref){
     a.ref.pa = maxPa(); a.ref.pm = CL[a.ref.cls||"Iop"].pm;
@@ -1200,7 +1200,7 @@ function enter(z,x,y){
   const d=Z[cur]; checkRespawns();
   if(!d.mo){d.mo=spawnZoneMobs(cur)}
   if(!d.no){d.no=d.gen?[0,1,2,3].map(i=>({x:220+i*185,y:430-i%2*55,k:["Bois","Minerai","Fibre","Pierre"][(d.sd+i)%4],ok:1,rt:0})):[]}
-  if(d.gen&&!NP["b_"+cur])NP["b_"+cur]={id:"b_"+cur,n:"Intendant de zone",z:cur,x:70,y:330,b:[70,70,330,330],c:"#5c4028",h:"#d4af37",l:["Plus de missions ici."],w:0,o:0,tx:70,ty:330,tx0:70,ty0:330};
+  if(d.gen&&!NP["b_"+cur])NP["b_"+cur]={id:"b_"+cur,n:"Intendant de zone",z:cur,x:70,y:330,b:[70,70,330,330],c:"#5c4028",h:"#d4af37",l:[(()=>{const d0=Z[cur];if(d0.gx==null)return "Les quêtes de cette île sont chez l’Archiviste du port.";let b=null,bd=1e9;for(let t=1;t<=8;t++){const T=Z["town_"+t];if(T){const k=Math.hypot(T.gx-d0.gx,T.gy-d0.gy);if(k<bd){bd=k;b=T}}}return b?"Pas de mission ici. Ville la plus proche : "+b.n+" ["+(b.gx-GX0)+","+(b.gy-GY0)+"].":"Plus de missions ici."})()],w:0,o:0,tx:70,ty:330,tx0:70,ty0:330};
   VZ[cur]=1;
   if(cur!="sanct" && prevZone!==cur){S.z[cur]=1;toast("📍 "+d.n)}
   checkAch();ui(true);renderPartyBar();renderZoneChat();updateServerPresenceBadges();saveGameAuto(false);broadcastRealtimePeer(true);
@@ -1324,7 +1324,7 @@ function enterArenaWithMobs(mobList, isJoinExisting=false, joinTargetPeer=null){
     });
   }
   E=ENEMIES.find(x=>x.alive)||ENEMIES[0];
-  pickStartCell(); P.face=1; P.pa=maxPa(); P.pm=CL[P.cls].pm;
+  pickStartCell(); P.face=1; P.pa=maxPa(); P.pm=maxPm();
   TURN_ORDER=buildTurnOrder(); activeActor=TURN_ORDER[0]||null; turnPos=0;
   $("cb").classList.remove("hidden");
   if(!isJoinExisting) rollCombatChallenge();
@@ -1590,7 +1590,7 @@ function ui(force=false){
     }
     const eHtml=aliveE.map(e=>{const d=monSpec(e.k);return`<span style="color:${e===E?'#f4d03f':'#ddd'}">${d.boss?'👑':''}${d.n} (${Math.max(0,e.hp)}/${d.hp} PV)</span>`}).join(" · ");
     const turnHint = meDown ? `<span style="color:#e74c3c">💀 K.O. — tu observes le combat</span>` : isPrepOpen() ? `<span style="color:#f4d03f">⏳ Préparation (${prepRemainingSec}s)</span>` : (isMyTurnNow() ? `<span style="color:#2ecc71">● Ton tour</span>` : `<span style="color:#f7dc6f">⏳ Tour : ${escapeHtmlChat(activeActor ? activeActor.name : "En cours")}</span>`);
-    $("cs").innerHTML=`<div class="d-ring" style="--dc:#c0392b"><b>${P.hp}</b><small>PV</small></div><div class="d-ring" style="--dc:#2980b9"><b>${P.pa}</b><small>PA/${maxPa()}</small></div><div class="d-ring" style="--dc:#27ae60"><b>${P.pm}</b><small>PM/${CL[P.cls].pm}</small></div><div class="d-hp"><div class="d-hp-top"><span>${P.cls}</span><span>${P.hp}/${mh}</span></div><div class="d-hp-bar"><i style="width:${Math.max(0,Math.min(100,100*P.hp/mh))}%"></i></div><div style="font-size:10px;margin-top:2px">${turnHint}</div><div style="font-size:10px;margin-top:2px">${eHtml}</div></div>`;
+    $("cs").innerHTML=`<div class="d-ring" style="--dc:#c0392b"><b>${P.hp}</b><small>PV</small></div><div class="d-ring" style="--dc:#2980b9"><b>${P.pa}</b><small>PA/${maxPa()}</small></div><div class="d-ring" style="--dc:#27ae60"><b>${P.pm}</b><small>PM/${maxPm()}</small></div><div class="d-hp"><div class="d-hp-top"><span>${P.cls}</span><span>${P.hp}/${mh}</span></div><div class="d-hp-bar"><i style="width:${Math.max(0,Math.min(100,100*P.hp/mh))}%"></i></div><div style="font-size:10px;margin-top:2px">${turnHint}</div><div style="font-size:10px;margin-top:2px">${eHtml}</div></div>`;
     $("sb").innerHTML=SP.map(s=>{const lk=P.lv<s.lv,act=P.sp==s.k;return`<button class="d-slot ${act?"active":""} ${lk?"locked":""}" title="${s.n} (${s.pa} PA)" onclick="sel('${s.k}')"><span class="ico">${s.i}</span><span class="cost">${s.pa} PA</span>${lk?`<span class="ulv">${s.lv}</span>`:""}</button>`}).join("")+`<button class="d-slot" title="Soin (2 PA)" onclick="heal()"><span class="ico">✨</span><span class="cost">2 PA</span></button><button class="d-slot" title="Potion (1 PA)" onclick="pot()"><span class="ico">🧪</span><span class="cost">1 PA</span></button>`;
   } else {
     lastCombatSig = "";
@@ -2457,6 +2457,338 @@ window.drawNode=function(c,n){const t=Z[cur].tier||1,x=n.x,y=n.y,ok=n.ok,j=NJ[n.
 // ---- Choix de métier à la création / chargement
 const OS=start;start=function(){const r=OS.apply(this,arguments);setTimeout(()=>{if(P&&gameOn&&!P.job)jobPick()},700);return r};
 const OA=applyGameState;applyGameState=function(){const r=OA.apply(this,arguments);setTimeout(()=>{if(r&&P&&!P.job)jobPick()},700);return r};
+})();
+
+
+/* === EXTENSION MONDE : archipel, quêtes longues, succès scénarisés et trophées === */
+(()=>{
+  const ISLANDS = [
+    {id:"brumelande",name:"Brumelande",tier:2,level:18,fee:5000,key:"cle_brumelande",token:"Sceau de Brume",biome:1,bg:"#274b52",boss:"Gardien des Brumes"},
+    {id:"cendrelac",name:"Cendrelac",tier:3,level:28,fee:12000,key:"cle_cendrelac",token:"Sceau de Cendre",biome:2,bg:"#55402c",boss:"Titan des Marais"},
+    {id:"hautefaille",name:"Hautefaille",tier:4,level:38,fee:24000,key:"cle_hautefaille",token:"Sceau des Cimes",biome:3,bg:"#62666a",boss:"Roi des Cimes"},
+    {id:"givreval",name:"Givreval",tier:5,level:50,fee:42000,key:"cle_givreval",token:"Sceau de Givre",biome:4,bg:"#b7d4e4",boss:"Reine du Gel"},
+    {id:"sahariel",name:"Sahariel",tier:6,level:62,fee:70000,key:"cle_sahariel",token:"Sceau Solaire",biome:5,bg:"#c49a45",boss:"Sphinx Solaire"},
+    {id:"volkar",name:"Volkar",tier:7,level:74,fee:110000,key:"cle_volkar",token:"Sceau de Magma",biome:6,bg:"#71321e",boss:"Dragon de Magma"},
+    {id:"abyssia",name:"Abyssia",tier:8,level:86,fee:170000,key:"cle_abyssia",token:"Sceau Abyssal",biome:7,bg:"#173a55",boss:"Léviathan"},
+    {id:"astralis",name:"Astralis",tier:8,level:95,fee:250000,key:"cle_astralis",token:"Sceau Astral",biome:7,bg:"#30264f",boss:"Architecte du Néant"}
+  ];
+  const QUEST_ARCS = {};
+  const QUEST_NPCS = {};
+  const ISLAND_ZONE_IDS = {};
+  const TROPHY_REWARDS = {};
+  const oldInit = initWorldGrid;
+  // Les zones de l'archipel sont créées après la grille principale, sans casser les anciennes sauvegardes.
+  function addArchipelago(){
+    if(window.__aethArchipelagoReady) return;
+    window.__aethArchipelagoReady=true;
+    ISLANDS.forEach((is,idx)=>{
+      const npcId="arch_"+is.id, z0=is.id+"_port", z1=is.id+"_wilds", z2=is.id+"_sanctum";
+      const names=[is.name+" · Port des Navigateurs",is.name+" · Terres sauvages",is.name+" · Sanctuaire oublié"];
+      const mobKeys=[];
+      for(let j=0;j<4;j++){
+        const id=is.id+"_mob"+j, boss=j===3;
+        MON[id]={n:boss?is.boss:[ "Éclaireur","Brute","Traqueur" ][j%3]+" de "+is.name,hp:Math.round((220+is.tier*180)*(boss?5:1)),d:Math.round((18+is.tier*8)*(boss?1.8:1)),xp:Math.round(250+is.tier*450)*(boss?5:1),g:Math.round(90+is.tier*100)*(boss?4:1),c:boss?"#d4af37":is.bg,ty:TY[(is.tier+j)%TY.length],pm:2,pa:6,boss:boss?1:0,role:boss?"boss":["tank","skirmisher","ranged"][j%3],dr:[[is.key,.04],["r_"+is.tier+"_Minerai",.5],["p_"+is.tier,.2]]};
+        mobKeys.push(id);
+      }
+      Z[z0]={n:names[0],bg:is.bg,x:{e:z1},m:[],tier:is.tier,zl:is.level,sd:idx*777+1};
+      Z[z1]={n:names[1],bg:BG[is.tier-1],x:{w:z0,e:z2},m:[mobKeys[0],mobKeys[0],mobKeys[1],mobKeys[2]],gen:1,tier:is.tier,zl:is.level+4,sd:idx*777+2};
+      Z[z2]={n:names[2],bg:BG[is.tier-1],x:{w:z1},m:[mobKeys[1],mobKeys[2],mobKeys[3]],gen:1,tier:is.tier,zl:is.level+8,sd:idx*777+3};
+      ISLAND_ZONE_IDS[is.id]=[z0,z1,z2];
+      NP[npcId]={id:npcId,n:"Archiviste "+is.name,z:z0,x:455,y:250,b:[390,530,190,330],c:"#493b72",h:"#d4af37",l:["Les chroniques de cette île attendent un héros."]};
+      QUEST_NPCS[is.id]=npcId;
+      // 8 quêtes par chapitre : chasse, collecte, exploration, enquête, épreuve et boss.
+      const qids=[];
+      const defs=[
+        ["Débarquement", "kill",mobKeys[0],18,"Repousse les éclaireurs qui rôdent près du port."],
+        ["Réserves de l'expédition","bring","r_"+is.tier+"_Bois",24,"Apporte des matériaux pour reconstruire le camp."],
+        ["Piste dans les terres","kill",mobKeys[1],22,"Retrouve la piste et vaincs les brutes de l'île."],
+        ["Le témoin silencieux","talk",npcId,3,"Retourne interroger l'Archiviste à trois reprises après tes découvertes."],
+        ["Les pages dispersées","bring","r_"+is.tier+"_Fibre",30,"Rassemble les fibres nécessaires pour restaurer les chroniques."],
+        ["L'énigme des anciens","quiz",npcId,1,"Réponds correctement à l'énigme de l'Archiviste."],
+        ["L'épreuve du sanctuaire","dungeon","arch_dj_"+is.id,1,"Termine l'épreuve du sanctuaire et ses quatre salles."],
+        ["Le dernier rempart","kill",mobKeys[3],1,"Vaincs le gardien de l'île et rapporte son sceau."]
+      ];
+      defs.forEach((d,j)=>{
+        const id="archq_"+is.id+"_"+(j+1); qids.push(id);
+        Q.push({id,npc:npcId,n:d[0]+" — "+is.name,t:d[1],k:d[2],c:d[3],xp:Math.round((is.level*is.level*1.6)*(j+1)),g:Math.round(is.fee*.18+j*is.level*35),req:j?qids[j-1]:null,it:j===7?is.key:null,d:d[4],arc:is.id,stage:j+1});
+      });
+      // Récompense de chapitre attribuée à la validation de la 8e quête.
+      QUEST_ARCS[is.id]=qids;
+      TROPHY_REWARDS[is.id]={n:"Trophée de "+is.name,hp:120+is.tier*35,at:8+is.tier*3,pa:is.tier>=5?1:0,pm:is.tier>=7?1:0};
+      const dZ=Z[z2]; dZ.mo=null;
+    });
+    // Donjons scénarisés à quatre salles, avec un boss final.
+    ISLANDS.forEach(is=>{
+      const ks=ISLAND_ZONE_IDS[is.id], boss=Z[ks[2]].m[2];
+      DUNGEONS["arch_dj_"+is.id]={id:"arch_dj_"+is.id,n:"Épreuve de "+is.name,entryZone:ks[2],entryX:760,entryY:230,recLv:is.level,reqQ:"archq_"+is.id+"_6",rooms:[
+        {n:"Salle 1/4 — Avant-poste",bg:is.bg,mobs:[Z[ks[1]].m[0],Z[ks[1]].m[1]]},
+        {n:"Salle 2/4 — Galerie oubliée",bg:is.bg,mobs:[Z[ks[1]].m[1],Z[ks[1]].m[2]]},
+        {n:"Salle 3/4 — Gardes du sanctuaire",bg:is.bg,mobs:[Z[ks[2]].m[0],Z[ks[2]].m[1]]},
+        {n:"Salle 4/4 — Trône",bg:is.bg,mobs:[Z[ks[2]].m[0],Z[ks[2]].m[1]],boss}
+      ]};
+    });
+  }
+  initWorldGrid=function(){oldInit.apply(this,arguments);addArchipelago()};
+  addArchipelago();
+
+  const oldProg=prog;
+  prog=function(q){
+    if(q.t==="talk"||q.t==="quiz") return qp[q.id]||0;
+    return oldProg(q);
+  };
+  const oldFin=fin;
+  fin=function(q){
+    oldFin(q);
+    if(q.arc){
+      const ids=QUEST_ARCS[q.arc]||[];
+      if(ids.length&&ids.every(id=>qs[id]===2)){
+        const tr=TROPHY_REWARDS[q.arc];
+        P.trophies=P.trophies||{};
+        if(!P.trophies[q.arc]){
+          P.trophies[q.arc]=1;
+          P.trophyStats=P.trophyStats||{hp:0,at:0,pa:0,pm:0};
+          Object.keys(P.trophyStats).forEach(k=>P.trophyStats[k]+=(tr[k]||0));
+          toast("🏆 Chapitre terminé : "+tr.n+" obtenu !");
+        }
+      }
+    }
+    saveGameAuto(true);
+  };
+  // Dialogue de quête : les quêtes de conversation progressent à chaque échange.
+  const oldTalk=talk;
+  talk=function(n){
+    const q=Q.find(q=>q.npc===n.id&&qs[q.id]!==2&&(!q.req||qs[q.req]===2));
+    if(q&&q.t==="talk"&&qs[q.id]===1&&(qp[q.id]||0)<q.c){
+      qp[q.id]=Math.min(q.c,(qp[q.id]||0)+1);
+      toast("💬 Témoignage recueilli : "+qp[q.id]+"/"+q.c);
+      if(qp[q.id]>=q.c) dlg(n,"Tu as rassemblé les témoignages. Reviens me parler pour valider cette étape.",[["Compris",closeWin]]);
+      else dlg(n,"Je dois encore consulter les archives et recouper les récits. Reviens me voir.",[["Continuer",closeWin]]);
+      saveGameAuto(true); return;
+    }
+    if(q&&q.t==="quiz"&&qs[q.id]===1){
+      const answer=()=>{qp[q.id]=1;dlg(n,"Exact. Les trois lunes marquent le passage des marées anciennes.",[["Valider",closeWin]]);};
+      win(`<h3>🧩 ${q.n}</h3><p>Selon les chroniques, quel astre guide les navires quand la brume recouvre le port ?</p>
+        <button onclick="toast('Ce n’est pas la bonne réponse. Relis les chroniques !');">La Couronne de Cendre</button>
+        <button onclick="(${answer.toString()})()">Les Trois Lunes</button>
+        <button onclick="toast('Ce n’est pas la bonne réponse. Relis les chroniques !');">Le Soleil Noir</button>`);
+      return;
+    }
+    oldTalk(n);
+  };
+  // Journal avec onglets par chapitre et quêtes séparées des succès.
+  let questTab="all";
+  qW=function(tab){
+    if(tab)questTab=tab;
+    const tabs=[["all","Toutes"],["main","Aethelgard"],...ISLANDS.map(i=>[i.id,i.name])];
+    let h=`<h3>📜 Journal des quêtes</h3><div style="display:flex;gap:5px;flex-wrap:wrap;margin:8px 0">`;
+    tabs.forEach(t=>h+=`<button onclick="qW('${t[0]}')" style="background:${questTab===t[0]?'#b7950b':'#4a3b2c'}">${t[1]}</button>`);
+    h+=`</div>`;
+    const list=Q.filter(q=>questTab==="all"?(true):questTab==="main"?!q.arc:q.arc===questTab);
+    const done=list.filter(q=>qs[q.id]===2).length;
+    h+=`<p><small>${done}/${list.length} quêtes terminées · ${list.length?Math.round(done/list.length*100):0}%</small></p>`;
+    list.forEach(q=>{
+      const st=qs[q.id]||0, req=!q.req||qs[q.req]===2, locked=st!==2&&!req;
+      const label=st===2?"✅ Terminée":locked?"🔒 Prérequis non rempli":st===1?`⏳ ${Math.min(prog(q),q.c)}/${q.c}`:"📍 À prendre";
+      const npc=NP[q.npc]?.n||q.npc;
+      const dungeon=q.t==="dungeon"&&st===1&&req?`<button onclick="closeWin();enterDungeon('${q.k}')">Entrer dans l'épreuve</button>`:"";
+      h+=`<div class="it" style="display:block;opacity:${locked?.55:1};margin:6px 0"><b>${label} · ${q.n}</b><br><small>${q.d}</small><br><small>PNJ : ${npc} · Récompense : ${q.xp*6} XP, ${q.g} Oryons${q.it?", "+(IT[q.it]?.n||q.it):""}</small>${dungeon?`<br>${dungeon}`:""}</div>`;
+    });
+    win(h);
+  };
+  // Succès : onglets propres, progression de chapitre et trophées de caractéristiques.
+  let chapterTab="all";
+  const oldAW=aW;
+  aW=function(tab){
+    if(tab)chapterTab=tab;
+    ensureZoneMobAchievements();
+    const total=AC.length+DJ_ACH.length+ZONE_MOB_ACH.length+ISLANDS.length*8;
+    const doneBase=AC.filter((_,i)=>A[i]).length+DJ_ACH.filter(a=>DJA_DONE[a.id]).length+ZONE_MOB_ACH.filter(a=>ZMA_DONE[a.id]).length;
+    let h=`<h3>🏆 Succès & trophées (${doneBase}/${total})</h3><div style="display:flex;gap:5px;flex-wrap:wrap;margin:8px 0">
+      <button onclick="aW('all')">Tous</button><button onclick="aW('chapters')">📚 Chapitres</button><button onclick="aW('trophies')">🎖️ Trophées</button><button onclick="aW('general')">⭐ Généraux</button><button onclick="aW('dungeons')">🏰 Donjons</button></div>`;
+    if(chapterTab==="all"||chapterTab==="chapters"){
+      ISLANDS.forEach(is=>{
+        const ids=QUEST_ARCS[is.id]||[],n=ids.filter(id=>qs[id]===2).length,tr=TROPHY_REWARDS[is.id],got=!!P.trophies?.[is.id];
+        h+=`<div class=it style="display:block;margin:7px 0"><b>📚 ${is.name} · ${n}/8 quêtes</b><div class=xb><i style="width:${n/8*100}%"></i></div><small>${got?"🏆 Trophée obtenu":"🎖️ Récompense : "+tr.n+" · "+tr.hp+" PV · +"+tr.at+" Atq · +"+tr.pa+" PA · +"+tr.pm+" PM"}</small></div>`;
+        ids.forEach((id,j)=>{const q=Q.find(x=>x.id===id);h+=`<div class=it><span>${qs[id]===2?"✅":"⬜"} ${j+1}. ${q.n}<br><small>${q.d}</small></span><small>${Math.min(prog(q),q.c)}/${q.c}</small></div>`});
+      });
+    }
+    if(chapterTab==="all"||chapterTab==="trophies"){
+      h+=`<h4>🎖️ Trophées équipés automatiquement</h4>`;
+      ISLANDS.forEach(is=>{const t=TROPHY_REWARDS[is.id],got=!!P.trophies?.[is.id];h+=`<div class=it><span>${got?"🏆":"🔒"} ${t.n}<br><small>+${t.hp} PV · +${t.at} Atq · +${t.pa} PA · +${t.pm} PM</small></span><b>${got?"Obtenu":"8 quêtes requises"}</b></div>`});
+      const b=P.trophyStats||{};h+=`<p class=g>Bonus cumulés : +${b.hp||0} PV · +${b.at||0} Atq · +${b.pa||0} PA · +${b.pm||0} PM</p>`;
+    }
+    if(chapterTab==="all"||chapterTab==="general"||chapterTab==="dungeons"){
+      if(chapterTab!=="dungeons"){h+="<h4>⭐ Succès généraux</h4>";AC.forEach((a,i)=>h+=`<div class=it>${A[i]?"✅":"⬜"} ${a.n} <small>${a.d}</small></div>`)}
+      if(chapterTab!=="general"){h+="<h4>🏰 Succès donjons</h4>";DJ_ACH.forEach(a=>h+=`<div class=it>${DJA_DONE[a.id]?"✅":"⬜"} ${a.n} <small>${a.d}</small></div>`)}
+    }
+    win(h);
+  };
+  // Bonus de trophées intégrés aux caractéristiques calculées.
+  const oldMaxHp=maxHp, oldAtk=atk, oldMaxPa=maxPa;
+  window.maxPm=function(){return CL[P.cls].pm+(P?.trophyStats?.pm||0)};
+  maxHp=function(){return oldMaxHp()+(P?.trophyStats?.hp||0)};
+  atk=function(){return oldAtk()+(P?.trophyStats?.at||0)};
+  maxPa=function(){return oldMaxPa()+(P?.trophyStats?.pa||0)};
+  // Déplacement entre îles uniquement via le capitaine du port : niveau, sceau, quête et taxe.
+  const gateNpc={id:"archipelago_captain",n:"Capitaine des Sept Mers",z:"port",x:820,y:260,b:[760,890,190,350],c:"#244f70",h:"#f4d03f",l:["Les traversées sont réglementées. Chaque destination exige un niveau, un sceau, une quête et un droit de passage."]};
+  NP[gateNpc.id]=gateNpc;
+  const oldTalk2=talk;
+  talk=function(n){
+    if(n.id!=="archipelago_captain") return oldTalk2(n);
+    let h="<h3>⚓ Routes maritimes — Grand Archipel</h3><p>Chaque traversée coûte des Oryons. Il faut aussi le niveau indiqué, le sceau de l'île précédente et avoir achevé son chapitre.</p>";
+    ISLANDS.forEach((is,idx)=>{
+      const prev=idx===0?null:ISLANDS[idx-1],reqQ=prev?QUEST_ARCS[prev.id][7]:"q5",reqItem=prev?prev.key:"cristal";
+      const okQ=qs[reqQ]===2,okLv=P.lv>=is.level,okItem=(P.inv[reqItem]||0)>0,okGold=P.gold>=is.fee;
+      const enabled=okQ&&okLv&&okItem&&okGold;
+      h+=`<div class=it style="display:block"><b>🏝️ ${is.name}</b><br><small>Niveau ${is.level} · ${is.fee.toLocaleString("fr-FR")} Oryons · ${prev?prev.token:"Cristal brut"} · ${prev?"Chapitre "+prev.name:"Roi des Profondeurs vaincu"}</small><br><button ${enabled?"":"disabled"} onclick="sailIsland('${is.id}')">${enabled?"Payer et embarquer":"🔒 Conditions non remplies"}</button></div>`;
+    });
+    win(h);
+  };
+  window.sailIsland=function(id){
+    const is=ISLANDS.find(x=>x.id===id);if(!is)return;
+    const idx=ISLANDS.indexOf(is),prev=idx?ISLANDS[idx-1]:null,reqQ=prev?QUEST_ARCS[prev.id][7]:"q5",reqItem=prev?prev.key:"cristal";
+    if(P.lv<is.level||qs[reqQ]!==2||!(P.inv[reqItem]>0)||P.gold<is.fee)return toast("⛔ Niveau, quête, sceau ou Oryons insuffisants.");
+    P.gold-=is.fee;rem(reqItem);closeWin();enter(ISLAND_ZONE_IDS[id][0],460,290);toast("⛵ Traversée payée : "+is.name);saveGameAuto(true);
+  };
+  // L'Archiviste est présent sur chaque île et ses quêtes sont acceptables uniquement dans l'ordre.
+  const oldEnter=enter;
+  enter=function(z,x,y){
+    addArchipelago();
+    oldEnter(z,x,y);
+    if(ISLANDS.some(is=>ISLAND_ZONE_IDS[is.id]?.[0]===z)) toast("🏝️ Nouvelle île : explore les trois régions et parle à l'Archiviste.");
+  };
+  // Accès au journal/succès dans l'interface existante : fonctions globales conservées.
+})();
+
+
+/* === EXTENSION VILLES : 8 cités, PNJ de quêtes principales, 219 quêtes toutes accessibles === */
+(()=>{
+  const TW=[{t:1,n:"Verdeval",k:"Cité des Prairies"},{t:2,n:"Sombrebois",k:"Bastion des Forêts Noires"},{t:3,n:"Brumemare",k:"Cité des Marais"},{t:4,n:"Pierrehaute",k:"Forteresse des Montagnes"},{t:5,n:"Givremont",k:"Citadelle de la Toundra"},{t:6,n:"Sablor",k:"Oasis du Désert Ardent"},{t:7,n:"Cendrebrasier",k:"Forge des Volcans"},{t:8,n:"Profondor",k:"Cité des Abysses"}];
+  const ISL=["brumelande","cendrelac","hautefaille","givreval","sahariel","volkar","abyssia","astralis"];
+  const tid=t=>"town_"+t;
+  // role, nom, couleur, chapeau, x, y, répliques
+  const ROLES=[
+    ["chron","Chroniqueur de ","#5b2c83","#f4d03f",460,250,["Je consigne la Grande Chronique : mes quêtes principales font avancer toute la région.","Chaque champion vaincu s’écrit dans le grand livre."]],
+    ["chass","Maître-chasseur de ","#7b3f1d","#b9770e",230,340,["Les traques ne se font pas en un jour : reviens avec des trophées.","Les monstres rôdent autour de la ville."]],
+    ["recol","Intendant des récoltes de ","#1e6b3a","#d4ac0d",690,340,["Il nous faut du bois, encore du bois !","Les caravanes ne passent que si nos entrepôts sont pleins."]],
+    ["aub","Aubergiste de ","#a04000","#e5e7e9",340,175,["Une chambre, un repas chaud ? Les héros sont toujours les bienvenus.","On raconte que des sceaux dorment au-delà de la mer."]],
+    ["garde","Garde de ","#566573","#aeb6bf",580,175,["Restez sur les routes marquées.","Les champions des régions voisines sont redoutables."]],
+    ["barde","Barde de ","#884ea0","#f5b7b1",460,430,["♪ La, la… l’Ombre recule devant les braves ! ♪","Je compose la ballade du prochain champion."]]
+  ];
+  const lenQ=(q,k,m)=>{q.c=Math.round(q.c*k);q.xp=Math.round(q.xp*m);q.g=Math.round(q.g*m)};
+  function link(gx,gy){const id=GMAP[gy]&&GMAP[gy][gx];if(!id||!Z[id])return;const x=Z[id].x=Z[id].x||{};
+    [["n",gx,gy-1],["s",gx,gy+1],["w",gx-1,gy],["e",gx+1,gy]].forEach(([k,a,b])=>{const n=GMAP[b]&&GMAP[b][a];if(n)x[k]=n;else delete x[k]})}
+  function build(){
+    if(window.__aethTownsReady)return;
+    if(!GMAP.some(r=>r.some(id=>id&&id.startsWith("m_"))))return;
+    window.__aethTownsReady=true;
+    const touched=[];
+    TW.forEach(tw=>{
+      const a=tw.t*2.4,r=Math.min(tw.t*1.9+1,11);
+      const tx=Math.max(1,Math.min(GW-2,Math.round(GX0+r*Math.cos(a)))),ty=Math.max(1,Math.min(GH-2,Math.round(GY0+r*Math.sin(a)*.8)));
+      const cells=[];for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const id=GMAP[gy][gx];if(id&&id.startsWith("m_"))cells.push([gx,gy,id,Math.hypot(gx-tx,gy-ty)])}
+      cells.sort((p,q)=>p[3]-q[3]);
+      const put=(c,newId)=>{delete Z[c[2]];GMAP[c[1]][c[0]]=newId;Z[newId].gx=c[0];Z[newId].gy=c[1];touched.push([c[0],c[1]])};
+      Z[tid(tw.t)]={n:"🏛️ "+tw.n+" · "+tw.k,bg:BG[tw.t-1],x:{},m:[],town:1,tier:tw.t,zl:(tw.t-1)*12+2,sd:tw.t*13};
+      put(cells[0],tid(tw.t));
+      for(let i=0;i<6;i++)put(cells[i+1],"w"+tw.t+"_"+i);
+      ROLES.forEach(([s,nm,c,h,x,y,l])=>{const id=tid(tw.t)+"_"+s;
+        NP[id]={id,n:nm+tw.n,z:tid(tw.t),x,y,b:[x-70,x+70,y-30,y+30],c,h,l:l.concat(["Bienvenue à "+tw.n+", "+tw.k+"."]),w:R(0,100),o:R(0,500),tx:x,ty:y,tx0:x,ty0:y}});
+    });
+    for(let i=ZS.length-1;i>=0;i--)if(!Z[ZS[i]])ZS.splice(i,1);
+    const seen=new Set();touched.forEach(([gx,gy])=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const k=(gx+dx)+","+(gy+dy);if(!seen.has(k)){seen.add(k);link(gx+dx,gy+dy)}}));
+    lengthen();achievements();
+  }
+  // Quêtes : les 144 quêtes de régions sont distribuées par les PNJ des villes, en chaînes longues de 18 étapes par palier.
+  function lengthen(){
+    if(window.__aethQuestsLong)return;window.__aethQuestsLong=true;
+    Q.forEach(q=>{if(["q1","q1c","q2","q2b","q4","q4b","q3"].includes(q.id)){const o=q.c;lenQ(q,{q1:4,q1c:3.75,q2:3.75,q2b:3,q4:4,q4b:3.5,q3:3.4}[q.id],1.5);q.d=q.d.replace(/\d+/,q.c)}
+      else if(q.arc&&(q.t==="kill"||q.t==="bring")&&q.c>1)lenQ(q,1.5,1.25)});
+    TW.forEach(tw=>{const t=tw.t,pre=tid(t)+"_";for(let i=0;i<6;i++){
+      const wid="w"+t+"_"+i,zn=Z[wid],co="["+(zn.gx-GX0)+","+(zn.gy-GY0)+"]";
+      const qa=Q.find(q=>q.id===wid+"a"),qb=Q.find(q=>q.id===wid+"b"),qc=Q.find(q=>q.id===wid+"c");
+      qa.npc=pre+"chass";qb.npc=pre+"recol";qc.npc=pre+"chron";
+      qa.req=i?"w"+t+"_"+(i-1)+"a":null;qb.req=i?"w"+t+"_"+(i-1)+"b":null;qc.req=i?"w"+t+"_"+(i-1)+"c":null;
+      lenQ(qa,3,1.5);lenQ(qb,3,1.5);qc.xp=Math.round(qc.xp*1.5);qc.g=Math.round(qc.g*1.5);
+      qa.d="Traque "+qa.c+" "+MON[qa.k].n+" dans « "+zn.n+" » "+co+", région de "+tw.n+".";
+      qb.d="Rapporte "+qb.c+" Bois T"+t+" récoltés dans « "+zn.n+" » "+co+".";
+      qc.n="⭐ Principale — Champion : "+zn.n;qc.d="Quête principale : terrasse le champion de « "+zn.n+" » "+co+" pour la Chronique de "+tw.n+".";
+      NP["b_"+wid]={id:"b_"+wid,n:"Éclaireur de "+tw.n,z:wid,x:70,y:330,b:[70,70,330,330],c:"#5c4028",h:"#d4af37",l:["Les missions se prennent à "+tw.n+" : vois le Maître-chasseur."],w:0,o:0,tx:70,ty:330,tx0:70,ty0:330}}});
+  }
+  // Succès : villes, chaînes de quêtes, chapitres d’îles, nombre de quêtes terminées.
+  function achievements(){
+    TW.forEach(tw=>AC.push({n:"Citoyen de "+tw.n,d:"Visiter "+tw.n+", "+tw.k,f:()=>S.z[tid(tw.t)],g:tw.t*200,x:tw.t*150}));
+    AC.push({n:"Grand voyageur",d:"Visiter les 8 cités du continent",f:()=>TW.every(t=>S.z[tid(t.t)]),g:5000,x:3000});
+    TW.forEach(tw=>AC.push({n:"Chronique de "+tw.n,d:"Terminer les 18 quêtes de la région de "+tw.n,f:()=>qs["w"+tw.t+"_5c"]===2,g:tw.t*1500,x:tw.t*800}));
+    ISL.forEach((id,i)=>AC.push({n:"Chapitre : "+id.charAt(0).toUpperCase()+id.slice(1),d:"Terminer les 8 quêtes de l’île",f:()=>qs["archq_"+id+"_8"]===2,g:(i+1)*3000,x:(i+1)*1500}));
+    AC.push({n:"Héros d’Aelwen",d:"Terminer la chaîne principale du village",f:()=>qs.q5===2,g:1000,x:600});
+    [10,25,50,100,150,219].forEach(n=>AC.push({n:n+" quêtes",d:"Terminer "+n+" quêtes",f:()=>S.q>=n,g:n*60,x:n*40}));
+  }
+  const prevInit=initWorldGrid;initWorldGrid=function(){prevInit.apply(this,arguments);build()};
+  // Décor des villes
+  const oz=window.zoneArt;
+  window.zoneArt=function(z,c){const r=oz(z,c),d=Z[z];
+    if(d&&d.town){c.save();[[50,86],[190,76],[320,92],[570,80],[700,92],[830,78]].forEach(([x,y],i)=>{rc(c,x,y,64,46,i%2?"#7b5a3a":"#8d6b45");rc(c,x-6,y-16,76,18,"#8e2f2a");rc(c,x+24,y+22,16,24,"#3a2616")});
+      rc(c,425,135,70,8,"#b8a77a");rc(c,440,120,40,16,"#4aa3df");c.font="bold 15px sans-serif";c.textAlign="center";c.fillStyle="#f4d03f";c.fillText(d.n,W/2,36);c.restore()}
+    return r};
+})();
+
+
+/* === EXTENSION : 6 villages éparpillés (HV, ateliers, puits) avec 8 quêtes longues chacun === */
+(()=>{
+  const V=[
+   {id:"vil_1",n:"Ombrelune",t:2,tg:[-11,-5],col:"#5b3a8c",tint:"rgba(20,30,70,.14)",deco:["🌲","🍄","🦉"],z:[1,3,4,2],npc:["Doyenne Maëlys","Traqueur Korin","Herboriste Sélène","Archiviste Orvane","Conteur Bastien"],lore:"le village sous la lune des Forêts Noires"},
+   {id:"vil_2",n:"Lucioles",t:3,tg:[-10,6],col:"#2e7d4f",tint:"rgba(30,80,50,.14)",deco:["🪷","🐸","🕯️"],z:[0,2,5,3],npc:["Ancienne Nérys","Pêcheur Gaspard","Guérisseuse Ondine","Érudit Thalès","Barde Lysandre"],lore:"le village sur pilotis des Marais"},
+   {id:"vil_3",n:"Aiguemont",t:4,tg:[6,-9],col:"#6c7a89",tint:"rgba(90,90,110,.12)",deco:["⛰️","🦅","🪨"],z:[1,2,4,5],npc:["Thane Brokk","Chasseur Hrolf","Mineuse Dagna","Scribe Eirik","Forgeron Torvald"],lore:"la forteresse naine des Montagnes"},
+   {id:"vil_4",n:"Nordheim",t:5,tg:[11,-1],col:"#3a7ca5",tint:"rgba(120,170,230,.16)",deco:["❄️","⛄","🌨️"],z:[0,3,4,5],npc:["Jarl Ivarr","Pisteuse Frida","Cueilleur Ulf","Skalde Rurik","Aubergiste Helga"],lore:"le comptoir des glaces"},
+   {id:"vil_5",n:"Dunes-d’Or",t:6,tg:[3,8],col:"#c9a227",tint:"rgba(230,170,50,.14)",deco:["🌵","🐪","☀️"],z:[0,1,3,5],npc:["Émir Tarek","Chasseuse Samira","Marchand Zayd","Astronome Idris","Conteuse Leïla"],lore:"l’oasis des caravaniers"},
+   {id:"vil_6",n:"Braise-Noire",t:7,tg:[-6,-4],col:"#b03a1a",tint:"rgba(210,70,20,.14)",deco:["🔥","🌋","⚒️"],z:[0,2,3,4],npc:["Maître Vulcan","Dompteur Karn","Fondeuse Ember","Sage Pyrion","Forgeron Cendre"],lore:"la forge au pied du volcan"}
+  ];
+  const ST_=["Traque nocturne","Provisions de siège","Sur la piste","Les témoins","Matériaux de guerre","L’embuscade","Fibres du serment","Le grand défi"];
+  const POS=[["chef",460,175],["chass",210,215],["recol",710,215],["sage",260,320],["amb",670,330]];
+  const link=(gx,gy)=>{const id=GMAP[gy]&&GMAP[gy][gx];if(!id||!Z[id])return;const x=Z[id].x=Z[id].x||{};[["n",gx,gy-1],["s",gx,gy+1],["w",gx-1,gy],["e",gx+1,gy]].forEach(([k,a,b])=>{const n=GMAP[b]&&GMAP[b][a];if(n)x[k]=n;else delete x[k]})};
+  function build(){
+    if(window.__aethVillagesReady||!window.__aethTownsReady)return;window.__aethVillagesReady=true;
+    const touched=[];
+    V.forEach(v=>{
+      const cells=[];for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){const id=GMAP[gy][gx];if(id&&id.startsWith("m_"))cells.push([gx,gy,id,Math.hypot(gx-GX0-v.tg[0],gy-GY0-v.tg[1])])}
+      cells.sort((a,b)=>a[3]-b[3]);const c=cells[0];
+      delete Z[c[2]];Z[v.id]={n:"🏘️ Village de "+v.n,bg:BG[v.t-1],x:{},m:[],vil:1,tier:v.t,zl:(v.t-1)*12+2,sd:v.t*29,gx:c[0],gy:c[1]};
+      GMAP[c[1]][c[0]]=v.id;touched.push([c[0],c[1]]);
+      POS.forEach(([s,x,y],i)=>{const id=v.id+"_"+s;NP[id]={id,n:v.npc[i],z:v.id,x,y,b:[x-60,x+60,y-25,y+25],c:i==0?v.col:["#7b3f1d","#1e6b3a","#34495e","#a04000"][i-1],h:i==0?"#f4d03f":"#d5d8dc",l:i==4?["Bienvenue à "+v.n+", "+v.lore+".","Les puits d’ici soignent gratuitement."]:["Ici, à "+v.n+", on parle d’abord des quêtes qui comptent."],w:R(0,100),o:R(0,500),tx:x,ty:y,tx0:x,ty0:y}});
+      // 8 quêtes longues en chaîne
+      const T=v.t,zl=(T-1)*12+2,Wz=v.z.map(i=>"w"+T+"_"+i),K=["Pierre","Minerai","Fibre"];
+      const def=[["kill",Wz[0]+"_0",45],["bring","r_"+T+"_Pierre",40],["kill",Wz[1]+"_1",50],["talk",v.id+"_sage",4],["bring","r_"+T+"_Minerai",45],["kill",Wz[2]+"_2",55],["bring","r_"+T+"_Fibre",50],["kill",Wz[3]+"_4",1]];
+      const who=["chef","chass","recol","sage"];let prev=null;
+      def.forEach((d,j)=>{const id="vq_"+v.id+"_"+(j+1),npc=v.id+"_"+(j==3?"sage":who[j%4]);
+        const zn=d[0]==="kill"?Z[d[1].replace(/_\d$/,"")]:null,co=zn?" ["+(zn.gx-GX0)+","+(zn.gy-GY0)+"]":"";
+        const txt=d[0]==="kill"?(j==7?"Terrasse le champion de « "+zn.n+" »"+co+".":"Vaincs "+d[2]+" "+MON[d[1]].n+" dans « "+zn.n+" »"+co+"."):d[0]==="bring"?"Rapporte "+d[2]+" "+IT[d[1]].n+" aux habitants de "+v.n+".":"Parle "+d[2]+" fois à "+v.npc[3]+" pour recueillir les témoignages.";
+        Q.push({id,npc,n:ST_[j]+" — "+v.n,t:d[0],k:d[1],c:d[2],xp:Math.round(xpn(zl)*.05*(j+1)),g:zl*30*(j+1),req:j<4?null:"vq_"+v.id+"_"+(j-3),d:txt,vil:v.id,stage:j+1})});
+      AC.push({n:"Habitant de "+v.n,d:"Visiter le village de "+v.n,f:()=>S.z[v.id],g:v.t*300,x:v.t*200},{n:"Saga de "+v.n,d:"Terminer les 8 quêtes du village de "+v.n,f:()=>qs["vq_"+v.id+"_8"]===2,g:v.t*2500,x:v.t*1200});
+    });
+    for(let i=ZS.length-1;i>=0;i--)if(!Z[ZS[i]])ZS.splice(i,1);
+    const seen=new Set();touched.forEach(([gx,gy])=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const k=(gx+a)+","+(gy+b);if(!seen.has(k)){seen.add(k);link(gx+a,gy+b)}}));
+    AC.push({n:"Tour des villages",d:"Visiter les 6 villages éparpillés",f:()=>V.every(v=>S.z[v.id]),g:8000,x:4000},{n:"267 quêtes",d:"Terminer les 267 quêtes",f:()=>S.q>=267,g:20000,x:12000});
+  }
+  const prev=initWorldGrid;initWorldGrid=function(){prev.apply(this,arguments);build()};
+  // Décor : mêmes bâtiments que le village de départ (HV + ateliers + puits), ambiance propre à chaque biome
+  const oz=window.zoneArt;
+  window.zoneArt=function(z,c){const r=oz(z,c),d=Z[z];
+    if(d&&d.vil){const v=V.find(x=>x.id===z);c.save();c.fillStyle=v.tint;c.fillRect(0,0,W,H);c.restore();window.artStalls(c);
+      c.save();c.fillStyle="#7d7d86";c.beginPath();c.arc(460,262,30,0,7);c.fill();c.fillStyle="#3b8fd0";c.beginPath();c.arc(460,262,21,0,7);c.fill();
+      c.font="26px serif";c.textAlign="center";[[30,200],[890,210],[100,300],[820,320],[520,470],[40,480],[880,478]].forEach(([x,y],i)=>c.fillText(v.deco[i%3],x,y));
+      rc(c,320,8,280,26,v.col);c.font="bold 15px sans-serif";c.fillStyle="#fff";c.fillText("Village de "+v.n,460,27);c.restore()}
+    return r};
+  const t0=talk;talk=function(n){const mine=Q.filter(q=>q.npc===n.id&&qs[q.id]!==2);if(mine.length&&!mine.some(q=>!q.req||qs[q.req]===2)){const q=mine[0],r=Q.find(x=>x.id===q.req);return dlg(n,"J’ai une mission pour toi, mais termine d’abord « "+(r?r.n:q.req)+" ».",[["OK",closeWin]])}t0(n)};
+  // Interactions : HV, ateliers et puits fonctionnent comme au village de départ
+  document.addEventListener("click",e=>{
+    if(!e.target||e.target.id!=="cv"||!P||!gameOn||inC||!Z[cur]||!Z[cur].vil)return;
+    const r=cv.getBoundingClientRect();if(!r.width)return;const mx=(e.clientX-r.left)*W/r.width,my=(e.clientY-r.top)*H/r.height;
+    if(Object.values(NP).some(n=>n.z==cur&&Math.abs(mx-n.x)<22&&my>n.y-58&&my<n.y+8))return;
+    if(window.wsClick(mx,my)){e.stopPropagation();return}
+    const s=ST.find(s=>mx>s.x-5&&mx<s.x+85&&my>s.y-5&&my<s.y+60);if(s){e.stopPropagation();hv(s.k);return}
+    if(Math.hypot(mx-460,my-262)<40){e.stopPropagation();P.hp=maxHp();toast("💧 Le puits te rend tous tes PV.");ui(true)}
+  },true);
 })();
 
 </script></body></html>
