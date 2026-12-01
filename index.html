@@ -540,6 +540,15 @@ function wmap(){
         mcx.beginPath(); mcx.arc(x+cw*0.25, y+ch*0.25, 2.8, 0, Math.PI*2); mcx.fill();
       }
       if(id==cur){ mcx.fillStyle = "#e74c3c"; mcx.beginPath(); mcx.arc(x+cw/2, y+ch/2, Math.min(cw,ch)*0.34, 0, Math.PI*2); mcx.fill(); }
+      // Repère du Capitaine des Sept Mers sur la carte du monde (case [0,1]).
+      if(id==="port"){
+        mcx.globalAlpha = 1;
+        mcx.fillStyle = "#172b3b";
+        mcx.beginPath(); mcx.arc(x+cw*0.72, y+ch*0.30, 8, 0, Math.PI*2); mcx.fill();
+        mcx.strokeStyle = "#f4d03f"; mcx.lineWidth = 1.5; mcx.stroke();
+        mcx.font = "12px Verdana"; mcx.textAlign = "center"; mcx.textBaseline = "middle";
+        mcx.fillStyle = "#fff"; mcx.fillText("⚓", x+cw*0.72, y+ch*0.30);
+      }
     }
   }
   renderDofusMap(null, null);
@@ -552,7 +561,7 @@ function wmap(){
       const id = GMAP[gy][gx], d = Z[id], info = $("dofusMapInfo");
       if(info && d){
         const pHere = getZonePeers(id).length;
-        info.innerHTML = `<span><b class="g">[${gx-GX0},${gy-GY0}]</b> ${d.n}${d.zl?` · Niv. ${d.zl}`:""}${pHere?` · <span style="color:#85c1e9">${pHere} joueur(s)</span>`:""}</span><span style="color:#bbb">Clic pour voyager</span>`;
+        info.innerHTML = `<span><b class="g">[${gx-GX0},${gy-GY0}]</b> ${d.n}${id==="port"?` · <b style="color:#f4d03f">⚓ Capitaine des Sept Mers</b>`:""}${d.zl?` · Niv. ${d.zl}`:""}${pHere?` · <span style="color:#85c1e9">${pHere} joueur(s)</span>`:""}</span><span style="color:#bbb">Clic pour voyager</span>`;
       }
     }
   };
@@ -2631,7 +2640,7 @@ const OA=applyGameState;applyGameState=function(){const r=OA.apply(this,argument
   atk=function(){return oldAtk()+(P?.trophyStats?.at||0)};
   maxPa=function(){return oldMaxPa()+(P?.trophyStats?.pa||0)};
   // Déplacement entre îles uniquement via le capitaine du port : niveau, sceau, quête et taxe.
-  const gateNpc={id:"archipelago_captain",n:"Capitaine des Sept Mers",z:"port",x:820,y:260,b:[760,890,190,350],c:"#244f70",h:"#f4d03f",l:["Les traversées sont réglementées. Chaque destination exige un niveau, un sceau, une quête et un droit de passage."]};
+  const gateNpc={id:"archipelago_captain",n:"Capitaine des Sept Mers",z:"port",x:505,y:315,b:[445,565,285,345],c:"#244f70",h:"#f4d03f",l:["Les traversées sont réglementées. Chaque destination exige un niveau, un sceau, une quête et un droit de passage."],w:0,o:0,tx:505,ty:315,tx0:505,ty0:315,mv:0};
   NP[gateNpc.id]=gateNpc;
   const oldTalk2=talk;
   talk=function(n){
