@@ -294,7 +294,7 @@ function checkExtendedAchievements(){
 function checkAch(){if(!P) return;checkExtendedAchievements();AC.forEach((a,i)=>{if(!A[i]&&a.f()){A[i]=1;gain(a.x,a.g);toast("🏆 Succès : "+a.n+" (+"+a.g+" 🔮)")}})}
 function prog(q){if(q.t=="kill"||q.t=="dungeon")return qp[q.id]||0;return P.inv[q.k]||0}
 
-const xpn=l=>Math.round(60*Math.pow(l,2.1)),PX=()=>Math.round(xpn(100)*.5*(1+(P.par||0)*.05)),pg=()=>1+.02*((P&&P.par)||0),maxPa=()=>6+Math.floor(((P&&P.lv)||1)/20),crit=()=>eqs('cr'),ls=()=>eqs('ls');
+const xpn=l=>Math.round(60*Math.pow(l,2.1)),PX=()=>Math.round(xpn(100)*.5*(1+(P.par||0)*.05)),pg=()=>1+.02*((P&&P.par)||0);let maxPa=()=>6+Math.floor(((P&&P.lv)||1)/20);const crit=()=>eqs('cr'),ls=()=>eqs('ls');
 function eqs(a){if(!P)return 0;let n=0;for(const k in P.eq)if(P.eq[k]&&IT[P.eq[k]])n+=IT[P.eq[k]][a]||0;return n}
 SP.push({k:'tmp',n:'Tempête',i:'🌪️',pa:5,lv:15,m:2.4,r:2},{k:'raf',n:'Rafale',i:'🗡️',pa:2,lv:25,m:.9,r:1},{k:'exe',n:'Exécution',i:'☠️',pa:7,lv:40,m:4.4,r:1},{k:'met',n:'Météore',i:'🌠',pa:8,lv:60,m:6,r:4},{k:'apo',n:'Apocalypse',i:'🔥',pa:10,lv:90,m:9,r:3});
 const TN=['Prairies','Forêts Noires','Marais','Montagnes','Toundra','Désert Ardent','Volcans','Abysses'],ZN=['Clairière','Gorge','Ruines','Repaire','Col','Bastion'],BG=['#3d7a3a','#1d5230','#3f5a3a','#6b6a60','#cfe3ea','#c9a24d','#6e2c1a','#1a2a4a'],
@@ -2482,6 +2482,7 @@ const OA=applyGameState;applyGameState=function(){const r=OA.apply(this,argument
     if(window.__aethArchipelagoReady) return;
     window.__aethArchipelagoReady=true;
     ISLANDS.forEach((is,idx)=>{
+      IT[is.key]={n:is.token,t:"res",p:0,s:1};
       const npcId="arch_"+is.id, z0=is.id+"_port", z1=is.id+"_wilds", z2=is.id+"_sanctum";
       const names=[is.name+" · Port des Navigateurs",is.name+" · Terres sauvages",is.name+" · Sanctuaire oublié"];
       const mobKeys=[];
