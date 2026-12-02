@@ -2309,7 +2309,7 @@ function sendZoneChatFromInput(){ const inp=$("zcInput"); if(!inp) return; const
 
 function scheduleRelayReconnect(){
   if(relayManualDisconnect||relayReconnectTimer||!gameOn||!MP_STATE.enabled) return;
-  relayReconnectTimer=setTimeout(()=>{ relayReconnectTimer=null; if(gameOn&&MP_STATE.enabled&&!relayManualDisconnect) connectMultiplayerRelay(MP_STATE.wsUrl||DEFAULT_RELAY_WSS,true); },4000);
+  relayReconnectTimer=setTimeout(()=>{ relayReconnectTimer=null; if(gameOn&&MP_STATE.enabled&&!relayManualDisconnect){ wakeRelay(MP_STATE.wsUrl); connectMultiplayerRelay(MP_STATE.wsUrl||DEFAULT_RELAY_WSS,true); } },3000);
 }
 
 function handleIncomingRelayMessage(rawData){
@@ -2377,10 +2377,29 @@ function initRealtimeMultiplayer(){
     window.__AETH_MP_UNLOAD_BOUND=true;
     window.addEventListener("beforeunload",()=>{ broadcastPeerLeave(currentSrvName); });
   }
-  if(!MP_STATE.ws && !relayManualDisconnect) connectMultiplayerRelay(MP_STATE.wsUrl||DEFAULT_RELAY_WSS,true);
+  if((!MP_STATE.ws || MP_STATE.ws.readyState>1) && !relayManualDisconnect) connectMultiplayerRelay(MP_STATE.wsUrl||DEFAULT_RELAY_WSS,true);
+  startRelayKeepAlive();
   requestServerRosterSync();
   renderZoneChat();
   broadcastRealtimePeer(true);
+}
+
+// ---------- RÉVEIL + KEEP-ALIVE DU RELAIS (l'hébergement gratuit s'endort après ~15 min)
+let relayWasDown=false, relayConnectTimer=null, relayKeepTimer=null;
+function relayHttpUrl(u){ return String(u||DEFAULT_RELAY_WSS).replace(/^wss:/,"https:").replace(/^ws:/,"http:").replace(/\/+$/,""); }
+function wakeRelay(u){ try{ fetch(relayHttpUrl(u)+"/health",{mode:"no-cors",cache:"no-store"}).catch(()=>{}); }catch(e){} }
+function startRelayKeepAlive(){
+  if(relayKeepTimer) return;
+  relayKeepTimer=setInterval(()=>{
+    if(!gameOn||!MP_STATE.enabled||relayManualDisconnect) return;
+    const w=MP_STATE.ws;
+    if(w&&w.readyState===WebSocket.OPEN){ try{ w.send(JSON.stringify({type:"AETH_PING",id:MP_STATE.clientId,srv:currentSrvName})); }catch(e){} }
+    else if(!w||w.readyState>1){ wakeRelay(MP_STATE.wsUrl); connectMultiplayerRelay(MP_STATE.wsUrl||DEFAULT_RELAY_WSS,true); }
+  },25000);
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState!=="visible"||!gameOn||!MP_STATE.enabled||relayManualDisconnect) return;
+    const w=MP_STATE.ws; if(!w||w.readyState>1){ wakeRelay(MP_STATE.wsUrl); connectMultiplayerRelay(MP_STATE.wsUrl||DEFAULT_RELAY_WSS,true); }
+  });
 }
 
 function connectMultiplayerRelay(url, silent=false){
@@ -2391,17 +2410,22 @@ function connectMultiplayerRelay(url, silent=false){
   try{
     if(MP_STATE.ws){ MP_STATE.ws.onclose=null; MP_STATE.ws.close(); }
     MP_STATE.wsStatus="Connexion...";
+    wakeRelay(targetUrl);
     const socket=new WebSocket(targetUrl); MP_STATE.ws=socket;
+    clearTimeout(relayConnectTimer);
+    relayConnectTimer=setTimeout(()=>{ if(MP_STATE.ws===socket&&socket.readyState!==WebSocket.OPEN){ relayWasDown=true; MP_STATE.wsStatus="Réveil du serveur..."; try{ socket.close(); }catch(e){} } },20000);
     socket.onopen=()=>{
+      clearTimeout(relayConnectTimer);
       MP_STATE.wsStatus="Connecté";
-      if(!silent) toast("🌐 Relais multijoueur connecté sur "+currentSrvName+" !");
+      if(!silent||relayWasDown) toast("🌐 Relais multijoueur connecté sur "+currentSrvName+" !");
+      relayWasDown=false;
       broadcastRealtimePeer(true);
       requestServerRosterSync();
       setTimeout(()=>window.aethWorldHello?.(),150);
     };
     socket.onmessage=ev=>handleIncomingRelayMessage(ev.data);
-    socket.onerror=()=>{ MP_STATE.wsStatus="Hors ligne"; };
-    socket.onclose=()=>{ MP_STATE.wsStatus="Reconnexion..."; scheduleRelayReconnect(); };
+    socket.onerror=()=>{ MP_STATE.wsStatus="Réveil du serveur..."; relayWasDown=true; };
+    socket.onclose=()=>{ MP_STATE.wsStatus="Reconnexion..."; relayWasDown=true; scheduleRelayReconnect(); };
   } catch(e){ MP_STATE.wsStatus="Erreur"; scheduleRelayReconnect(); }
 }
 
@@ -3033,7 +3057,11 @@ const OA=applyGameState;applyGameState=function(){const r=OA.apply(this,argument
   let lastHello=0;
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function send(type,data={}){
-    if(typeof MP_STATE==='undefined'||!MP_STATE.ws||MP_STATE.ws.readyState!==WebSocket.OPEN)return toast('Relais non connecté. Réessaie dans un instant.');
+    if(typeof MP_STATE==='undefined'||!MP_STATE.ws||MP_STATE.ws.readyState!==WebSocket.OPEN){
+      if(type==='AETH_WORLD_HELLO'||type==='AETH_WORLD_GET')return; // renvoyé automatiquement à la connexion
+      if(typeof connectMultiplayerRelay==='function'&&(!MP_STATE.ws||MP_STATE.ws.readyState>1))connectMultiplayerRelay(MP_STATE.wsUrl,true);
+      return toast('Connexion au relais en cours (le serveur peut mettre ~30 s à se réveiller). Réessaie dans un instant.');
+    }
     const id=MP_STATE.clientId;
     MP_STATE.ws.send(JSON.stringify({type,...data,id,fromId:id,srv:currentSrvName||'Aethelgard',name:P?.name||P?.cls||'Aventurier',lv:P?.lv||1,z:cur||'village',gold:Math.max(0,Math.floor(P?.gold||0))}));
   }
@@ -3092,6 +3120,7 @@ const OA=applyGameState;applyGameState=function(){const r=OA.apply(this,argument
     let m=null;try{m=JSON.parse(typeof raw==='string'?raw:String(raw||''))}catch{}
     if(m&&m.srv&&m.srv!==currentSrvName)return oldHandler(raw);
     if(m?.type==='AETH_WORLD_STATE'){state.player=m.player||{};if(P&&Number.isFinite(Number(state.player.gold)))P.gold=Math.max(0,Math.floor(Number(state.player.gold)));state.guild=m.guild||null;state.alliance=m.alliance||null;state.guildInvites=m.guildInvites||[];state.allianceInvites=m.allianceInvites||[];if(document.getElementById('aethWorldPanel')){document.getElementById('aethWorldPanel').remove();document.body.insertAdjacentHTML('beforeend',panel())}return}
+    if(m?.type==='AETH_PONG')return;
     if(m?.type==='AETH_WORLD_ERROR'){toast('⚠️ '+(m.message||'Action impossible.'));return}
     if(m?.type==='AETH_WORLD_NOTICE'){toast('📣 '+m.message);return}
     if(m?.type==='AETH_WORLD_INVITE'){const label=m.kind==='guild'?'guilde':'alliance';if(confirm(`Invitation à rejoindre ${label} ${m.guild?.name||m.alliance?.name||''}. Accepter ?`))send(m.kind==='guild'?'AETH_GUILD_ACCEPT':'AETH_ALLIANCE_ACCEPT',m.kind==='guild'?{guildId:m.guild.id}:{allianceId:m.alliance.id});return}
