@@ -3041,7 +3041,8 @@ const OA=applyGameState;applyGameState=function(){const r=OA.apply(this,argument
   window.aethWorldHello=()=>hello(true);
   function panel(){
     const p=state.player||{},g=state.guild,a=state.alliance;
-    const faction=p.faction?`<b style="color:${p.faction==='Aurelys'?'#85c1e9':'#e67e73'}">${esc(p.faction)}</b>`:`<button onclick="aethFaction('Aurelys')">🪽 Rejoindre Aurélys</button> <button onclick="aethFaction('Varkhane')">🔥 Rejoindre Varkhane</button>`;
+    const factionKey=({'Aurelys':'Aurelys','Bonta':'Aurelys','Varkhane':'Varkhane','Brakmar':'Varkhane'})[p.faction]||p.faction;
+    const faction=p.faction?`<b style="color:${factionKey==='Aurelys'?'#85c1e9':'#e67e73'}">${factionKey==='Aurelys'?'Aurélys':'Varkhane'}</b>`:`<button onclick="aethFaction('Bonta')">🪽 Rejoindre Aurélys</button> <button onclick="aethFaction('Brakmar')">🔥 Rejoindre Varkhane</button>`;
     const guildBox=g?`<p><b>${esc(g.name)}</b> · rôle ${esc(g.roles?.[p.id]||'membre')}</p><button onclick="aethGuildLeave()">Quitter la guilde</button>`:`<label>Créer une guilde — 1 000 000 Oryons 🔮</label><p>Solde : <b style="color:#f7dc6f">${Math.floor(P?.gold||0).toLocaleString('fr-FR')} Oryons</b></p><input id="aethGuildName" maxlength="24" placeholder="Nom de guilde"><button onclick="aethGuildCreate()" ${((P?.gold||0)<1000000)?'disabled title="Oryons insuffisants" style="opacity:.45;cursor:not-allowed"':''}>Créer — 1 000 000 🔮</button><label>Inviter le joueur (ID)</label><input id="aethGuildTarget" placeholder="ID du joueur"><button onclick="aethGuildInvite()">Envoyer invitation</button>`;
     const allianceBox=a?`<p>🤝 Alliance : <b>${esc(a.name)}</b> · ${a.guilds?.length||1} guilde(s)</p><button onclick="aethAllianceLeave()">Quitter l’alliance</button>`:g?`<label>Créer une alliance — 5 000 000 Oryons 🔮</label><p>Solde : <b style="color:#f7dc6f">${Math.floor(P?.gold||0).toLocaleString('fr-FR')} Oryons</b></p><input id="aethAllianceName" maxlength="24" placeholder="Nom d’alliance"><button onclick="aethAllianceCreate()" ${((P?.gold||0)<5000000)?'disabled title="Oryons insuffisants" style="opacity:.45;cursor:not-allowed"':''}>Créer — 5 000 000 🔮</button><label>ID de guilde à inviter</label><input id="aethAllianceGuild" placeholder="ID de guilde"><button onclick="aethAllianceInvite()">Inviter une guilde</button>`:`<p>Rejoins une guilde pour créer ou rejoindre une alliance.</p>`;
     const gi=(state.guildInvites||[]).map(v=>`<div>Guilde <b>${esc(v.name)}</b> <button onclick="aethGuildAccept('${esc(v.id)}')">Accepter</button></div>`).join('');
@@ -3050,7 +3051,8 @@ const OA=applyGameState;applyGameState=function(){const r=OA.apply(this,argument
   }
   function open(){if(!P||!gameOn)return toast('Entre dans le jeu pour accéder aux systèmes sociaux.');hello(true);send('AETH_WORLD_GET');document.getElementById('aethWorldPanel')?.remove();document.body.insertAdjacentHTML('beforeend',panel());}
   window.aethWorldPanel=open;
-  window.aethFaction=f=>send('AETH_FACTION_CHOOSE',{faction:f});
+  // Identifiants historiques conservés pour compatibilité avec les anciens relais Render.
+  window.aethFaction=f=>{const legacy=({'Aurelys':'Bonta','Varkhane':'Brakmar'})[f]||f;send('AETH_FACTION_CHOOSE',{faction:legacy});};
   window.aethGuildCreate=()=>send('AETH_GUILD_CREATE',{name:document.getElementById('aethGuildName')?.value||''});
   window.aethGuildInvite=()=>send('AETH_GUILD_INVITE',{toId:document.getElementById('aethGuildTarget')?.value||''});
   window.aethGuildAccept=id=>send('AETH_GUILD_ACCEPT',{guildId:id});
