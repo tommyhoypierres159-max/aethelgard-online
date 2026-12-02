@@ -2397,6 +2397,7 @@ function connectMultiplayerRelay(url, silent=false){
       if(!silent) toast("🌐 Relais multijoueur connecté sur "+currentSrvName+" !");
       broadcastRealtimePeer(true);
       requestServerRosterSync();
+      setTimeout(()=>window.aethWorldHello?.(),150);
     };
     socket.onmessage=ev=>handleIncomingRelayMessage(ev.data);
     socket.onerror=()=>{ MP_STATE.wsStatus="Hors ligne"; };
@@ -3037,14 +3038,15 @@ const OA=applyGameState;applyGameState=function(){const r=OA.apply(this,argument
     MP_STATE.ws.send(JSON.stringify({type,...data,id,fromId:id,srv:currentSrvName||'Aethelgard',name:P?.name||P?.cls||'Aventurier',lv:P?.lv||1,z:cur||'village',gold:Math.max(0,Math.floor(P?.gold||0))}));
   }
   function hello(force=false){if(!P||!gameOn)return;const now=Date.now();if(!force&&now-lastHello<1800)return;lastHello=now;send('AETH_WORLD_HELLO');}
+  window.aethWorldHello=()=>hello(true);
   function panel(){
     const p=state.player||{},g=state.guild,a=state.alliance;
-    const faction=p.faction?`<b style="color:${p.faction==='Bonta'?'#85c1e9':'#e67e73'}">${esc(p.faction)}</b>`:`<button onclick="aethFaction('Bonta')">🪽 Rejoindre Bonta</button> <button onclick="aethFaction('Brakmar')">🔥 Rejoindre Brâkmar</button>`;
+    const faction=p.faction?`<b style="color:${p.faction==='Aurelys'?'#85c1e9':'#e67e73'}">${esc(p.faction)}</b>`:`<button onclick="aethFaction('Aurelys')">🪽 Rejoindre Aurélys</button> <button onclick="aethFaction('Varkhane')">🔥 Rejoindre Varkhane</button>`;
     const guildBox=g?`<p><b>${esc(g.name)}</b> · rôle ${esc(g.roles?.[p.id]||'membre')}</p><button onclick="aethGuildLeave()">Quitter la guilde</button>`:`<label>Créer une guilde — 1 000 000 Oryons 🔮</label><p>Solde : <b style="color:#f7dc6f">${Math.floor(P?.gold||0).toLocaleString('fr-FR')} Oryons</b></p><input id="aethGuildName" maxlength="24" placeholder="Nom de guilde"><button onclick="aethGuildCreate()" ${((P?.gold||0)<1000000)?'disabled title="Oryons insuffisants" style="opacity:.45;cursor:not-allowed"':''}>Créer — 1 000 000 🔮</button><label>Inviter le joueur (ID)</label><input id="aethGuildTarget" placeholder="ID du joueur"><button onclick="aethGuildInvite()">Envoyer invitation</button>`;
     const allianceBox=a?`<p>🤝 Alliance : <b>${esc(a.name)}</b> · ${a.guilds?.length||1} guilde(s)</p><button onclick="aethAllianceLeave()">Quitter l’alliance</button>`:g?`<label>Créer une alliance — 5 000 000 Oryons 🔮</label><p>Solde : <b style="color:#f7dc6f">${Math.floor(P?.gold||0).toLocaleString('fr-FR')} Oryons</b></p><input id="aethAllianceName" maxlength="24" placeholder="Nom d’alliance"><button onclick="aethAllianceCreate()" ${((P?.gold||0)<5000000)?'disabled title="Oryons insuffisants" style="opacity:.45;cursor:not-allowed"':''}>Créer — 5 000 000 🔮</button><label>ID de guilde à inviter</label><input id="aethAllianceGuild" placeholder="ID de guilde"><button onclick="aethAllianceInvite()">Inviter une guilde</button>`:`<p>Rejoins une guilde pour créer ou rejoindre une alliance.</p>`;
     const gi=(state.guildInvites||[]).map(v=>`<div>Guilde <b>${esc(v.name)}</b> <button onclick="aethGuildAccept('${esc(v.id)}')">Accepter</button></div>`).join('');
     const ai=(state.allianceInvites||[]).map(v=>`<div>Alliance <b>${esc(v.name)}</b> <button onclick="aethAllianceAccept('${esc(v.id)}')">Accepter</button></div>`).join('');
-    return `<div id="aethWorldPanel" style="position:fixed;z-index:99990;inset:5vh 3vw;background:#17120ef5;border:2px solid #d4af37;border-radius:8px;padding:14px;color:#f5e6c4;text-align:left;overflow:auto;box-shadow:0 10px 40px #000"><button style="float:right" onclick="document.getElementById('aethWorldPanel').remove()">✕</button><h2 style="color:#d4af37;margin-top:0">🏰 Guildes & Alliances</h2><p>Personnage : <b>${esc(P?.name||P?.cls||'Aventurier')}</b> · Niveau ${p.level||P?.lv||1}</p><section style="border-top:1px solid #6e5634;padding:8px 0"><h3>🪽 Alignement Bonta / Brâkmar</h3><p>Faction : ${faction}</p><small>Le choix est définitif dans cette version.</small></section><section style="border-top:1px solid #6e5634;padding:8px 0"><h3>🏰 Guildes</h3><p>Créer une guilde coûte <b>1 000 000 Oryons</b>. Rejoindre une guilde sur invitation est gratuit.</p>${guildBox}</section><section style="border-top:1px solid #6e5634;padding:8px 0"><h3>🤝 Alliances</h3><p>Créer une alliance coûte <b>5 000 000 Oryons</b>. Rejoindre une alliance sur invitation est gratuit.</p>${allianceBox}</section>${gi||ai?`<section style="border-top:1px solid #6e5634;padding:8px 0"><h3>📨 Invitations</h3>${gi}${ai}</section>`:''}<section style="border-top:1px solid #6e5634;padding:8px 0"><h3>🏆 Kolizéum</h3><p>Choisis un format pour rejoindre la file de matchmaking.</p><button onclick="aethKoli('1v1')">1 contre 1</button> <button onclick="aethKoli('2v2')">2 contre 2</button> <button onclick="aethKoli('3v3')">3 contre 3</button> <button style="background:#7b241c" onclick="aethKoliCancel()">Quitter la file</button><p id="aethKoliStatus" style="color:#f7dc6f">${state.queue?'Recherche en cours : '+esc(state.queue):'Aucune recherche en cours.'}</p></section><p style="font-size:10px;color:#c7b99f">Version 1 : factions, invitations, guildes, alliances et matchmaking côté serveur. Les combats PvP tactiques, les récompenses classées et les guerres de territoires nécessitent encore l’intégration au moteur de combat et à une base de données persistante.</p></div>`;
+    return `<div id="aethWorldPanel" style="position:fixed;z-index:99990;inset:5vh 3vw;background:#17120ef5;border:2px solid #d4af37;border-radius:8px;padding:14px;color:#f5e6c4;text-align:left;overflow:auto;box-shadow:0 10px 40px #000"><button style="float:right" onclick="document.getElementById('aethWorldPanel').remove()">✕</button><h2 style="color:#d4af37;margin-top:0">🏰 Guildes & Alliances</h2><p>Personnage : <b>${esc(P?.name||P?.cls||'Aventurier')}</b> · Niveau ${p.level||P?.lv||1}</p><section style="border-top:1px solid #6e5634;padding:8px 0"><h3>🪽 Ordres d’Aurélys / Varkhane</h3><p>Faction : ${faction}</p><small>Le choix de faction est définitif pour ce personnage.</small></section><section style="border-top:1px solid #6e5634;padding:8px 0"><h3>🏰 Guildes</h3><p>Créer une guilde coûte <b>1 000 000 Oryons</b>. Rejoindre une guilde sur invitation est gratuit.</p>${guildBox}</section><section style="border-top:1px solid #6e5634;padding:8px 0"><h3>🤝 Alliances</h3><p>Créer une alliance coûte <b>5 000 000 Oryons</b>. Rejoindre une alliance sur invitation est gratuit.</p>${allianceBox}</section>${gi||ai?`<section style="border-top:1px solid #6e5634;padding:8px 0"><h3>📨 Invitations</h3>${gi}${ai}</section>`:''}<section style="border-top:1px solid #6e5634;padding:8px 0"><h3>🏆 Kolizéum</h3><p>Choisis un format pour rejoindre la file de matchmaking.</p><button onclick="aethKoli('1v1')">1 contre 1</button> <button onclick="aethKoli('2v2')">2 contre 2</button> <button onclick="aethKoli('3v3')">3 contre 3</button> <button style="background:#7b241c" onclick="aethKoliCancel()">Quitter la file</button><p id="aethKoliStatus" style="color:#f7dc6f">${state.queue?'Recherche en cours : '+esc(state.queue):'Aucune recherche en cours.'}</p></section><p style="font-size:10px;color:#c7b99f">Les agressions lancent maintenant un duel tactique immédiat. Les guildes et alliances sont gérées par le relais.</p></div>`;
   }
   function open(){if(!P||!gameOn)return toast('Entre dans le jeu pour accéder aux systèmes sociaux.');hello(true);send('AETH_WORLD_GET');document.getElementById('aethWorldPanel')?.remove();document.body.insertAdjacentHTML('beforeend',panel());}
   window.aethWorldPanel=open;
@@ -3060,6 +3062,29 @@ const OA=applyGameState;applyGameState=function(){const r=OA.apply(this,argument
   window.aethKoli=mode=>{state.queue=mode;send('AETH_KOLI_QUEUE',{mode});document.getElementById('aethWorldPanel')?.remove();open();};
   window.aethKoliCancel=()=>{state.queue=null;send('AETH_KOLI_CANCEL');document.getElementById('aethWorldPanel')?.remove();open();};
   window.aethAggro=id=>send('AETH_AGGRO_REQUEST',{toId:id});
+  let activeAethPvp=null;
+  const pvpEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function renderAethPvp(duel){
+    if(!duel)return;
+    activeAethPvp=duel;
+    const old=document.getElementById('aethPvpPanel'); if(old)old.remove();
+    if(duel.status==='finished'){
+      const me=duel.players.find(x=>x.id===MP_STATE.clientId), winner=duel.players.find(x=>x.id===duel.winnerId);
+      document.body.insertAdjacentHTML('beforeend',`<div id="aethPvpPanel" style="position:fixed;inset:0;z-index:100001;background:#080706eF;display:grid;place-items:center;padding:15px;color:#f5e6c4"><div style="width:min(520px,96vw);background:#20170f;border:2px solid #d4af37;border-radius:10px;padding:20px;text-align:center"><h2 style="color:#e5c45b">⚔️ Duel terminé</h2><p>${winner?pvpEsc(winner.name)+' remporte le duel.':'Le duel est terminé.'}</p><p>${me&&winner&&winner.id===me.id?'Victoire !':'Défaite.'}</p><button onclick="document.getElementById('aethPvpPanel')?.remove()">Continuer</button></div></div>`);
+      activeAethPvp=null; return;
+    }
+    const me=duel.players.find(x=>x.id===MP_STATE.clientId), foe=duel.players.find(x=>x.id!==MP_STATE.clientId);
+    if(!me||!foe)return;
+    const myTurn=duel.turnId===MP_STATE.clientId;
+    const pct=x=>Math.max(0,Math.min(100,100*x.hp/Math.max(1,x.maxHp)));
+    const bar=x=>`<div style="height:12px;background:#3a2a20;border:1px solid #8a6b45;border-radius:8px;overflow:hidden"><div style="height:100%;width:${pct(x)}%;background:${x.id===MP_STATE.clientId?'#3498db':'#c0392b'}"></div></div>`;
+    document.body.insertAdjacentHTML('beforeend',`<div id="aethPvpPanel" style="position:fixed;inset:0;z-index:100001;background:#080706eF;display:grid;place-items:center;padding:15px;color:#f5e6c4"><div style="width:min(560px,96vw);background:#20170f;border:2px solid #d4af37;border-radius:10px;padding:18px;box-shadow:0 12px 45px #000"><h2 style="text-align:center;color:#e5c45b;margin:0 0 8px">⚔️ AGGRESSION — DUEL PvP</h2><p style="text-align:center;color:${myTurn?'#7dcea0':'#f7dc6f'}">${myTurn?'À TON TOUR':'Tour de '+pvpEsc(foe.name)}</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><div><b>${pvpEsc(me.name)} · Niv. ${me.level}</b>${bar(me)}<small>${me.hp} / ${me.maxHp} PV ${me.guard?'· Garde':''}</small></div><div><b>${pvpEsc(foe.name)} · Niv. ${foe.level}</b>${bar(foe)}<small>${foe.hp} / ${foe.maxHp} PV ${foe.guard?'· Garde':''}</small></div></div><p style="text-align:center;color:#c7b99f">Manche ${duel.round} · Duel au tour par tour</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button ${!myTurn?'disabled':''} onclick="aethPvpAction('strike')">⚔️ Frappe</button><button ${!myTurn?'disabled':''} onclick="aethPvpAction('heavy')">💥 Frappe puissante (2 PA)</button><button ${!myTurn?'disabled':''} onclick="aethPvpAction('guard')">🛡️ Se protéger</button><button style="background:#922b21" onclick="aethPvpAction('surrender')">Abandonner</button></div><p style="font-size:11px;color:#c7b99f;text-align:center;margin-bottom:0">Les actions sont validées par le serveur. Le duel se termine lorsque l’un des joueurs est vaincu ou abandonne.</p></div></div>`);
+  }
+  window.aethPvpAction=action=>{
+    if(!activeAethPvp)return;
+    if(!MP_STATE.ws||MP_STATE.ws.readyState!==WebSocket.OPEN)return toast('Relais déconnecté : action non envoyée.');
+    MP_STATE.ws.send(JSON.stringify({type:'AETH_PVP_ACTION',id:MP_STATE.clientId,fromId:MP_STATE.clientId,srv:currentSrvName,duelId:activeAethPvp.id,action}));
+  };
   const oldHandler=window.handleIncomingRelayMessage;
   if(typeof oldHandler==='function')window.handleIncomingRelayMessage=function(raw){
     let m=null;try{m=JSON.parse(typeof raw==='string'?raw:String(raw||''))}catch{}
@@ -3068,9 +3093,8 @@ const OA=applyGameState;applyGameState=function(){const r=OA.apply(this,argument
     if(m?.type==='AETH_WORLD_ERROR'){toast('⚠️ '+(m.message||'Action impossible.'));return}
     if(m?.type==='AETH_WORLD_NOTICE'){toast('📣 '+m.message);return}
     if(m?.type==='AETH_WORLD_INVITE'){const label=m.kind==='guild'?'guilde':'alliance';if(confirm(`Invitation à rejoindre ${label} ${m.guild?.name||m.alliance?.name||''}. Accepter ?`))send(m.kind==='guild'?'AETH_GUILD_ACCEPT':'AETH_ALLIANCE_ACCEPT',m.kind==='guild'?{guildId:m.guild.id}:{allianceId:m.alliance.id});return}
-    if(m?.type==='AETH_AGGRO_INCOMING'){const yes=confirm(`${m.invite.fromName} de la faction adverse te propose une agression. Accepter ?`);send('AETH_AGGRO_REPLY',{accept:yes});return}
-    if(m?.type==='AETH_AGGRO_READY'){toast('⚔️ Défi accepté ! Match PvP '+m.matchId+' prêt — moteur de combat à connecter.');return}
-    if(m?.type==='AETH_AGGRO_DECLINED'){toast('Le joueur a refusé le défi.');return}
+    if(m?.type==='AETH_PVP_STATE'){renderAethPvp(m.duel);return}
+    if(m?.type==='AETH_PVP_ERROR'){toast('⚠️ '+(m.message||'Agression impossible.'));return}
     if(m?.type==='AETH_KOLI_QUEUED'){state.queue=m.mode;toast('🏆 Recherche Kolizéum '+m.mode+' lancée.');return}
     if(m?.type==='AETH_KOLI_CANCELLED'){state.queue=null;toast('Recherche Kolizéum annulée.');return}
     if(m?.type==='AETH_KOLI_MATCH_FOUND'){state.queue=null;toast('🏆 Match trouvé en '+m.mode+' ! Les équipes sont prêtes, mais le combat tactique n’est pas encore branché.');return}
@@ -3080,7 +3104,7 @@ const OA=applyGameState;applyGameState=function(){const r=OA.apply(this,argument
   function addButton(){if(document.getElementById('aethWorldBtn'))return;const b=document.createElement('button');b.id='aethWorldBtn';b.textContent='🏰 Guildes & Alliances';b.style.cssText='position:fixed;right:10px;bottom:10px;z-index:99980;background:#49351e;border:2px solid #d4af37;padding:9px;color:#fff;font-weight:bold';b.onclick=open;document.body.appendChild(b)}
   const oldInit=window.initRealtimeMultiplayer;if(typeof oldInit==='function')window.initRealtimeMultiplayer=function(){const r=oldInit.apply(this,arguments);addButton();setTimeout(()=>hello(true),500);return r};
   const oldBroadcast=window.broadcastRealtimePeer;if(typeof oldBroadcast==='function')window.broadcastRealtimePeer=function(){const r=oldBroadcast.apply(this,arguments);hello(false);return r};
-  const oldMenu=window.openPeerContextMenu;if(typeof oldMenu==='function')window.openPeerContextMenu=function(peer,ev){const r=oldMenu.apply(this,arguments);const menu=document.getElementById('peerCtxMenu');if(menu&&peer&&peer.id!==MP_STATE.clientId){const b=document.createElement('button');b.textContent='⚔️ Proposer une agression (faction adverse)';b.onclick=()=>{hidePeerMenu();aethAggro(peer.id)};menu.appendChild(b)}return r};
+  const oldMenu=window.openPeerContextMenu;if(typeof oldMenu==='function')window.openPeerContextMenu=function(peer,ev){const r=oldMenu.apply(this,arguments);const menu=document.getElementById('peerCtxMenu');if(menu&&peer&&peer.id!==MP_STATE.clientId){const b=document.createElement('button');b.textContent='⚔️ Agresser (combat immédiat)';b.onclick=()=>{hidePeerMenu();aethAggro(peer.id)};menu.appendChild(b)}return r};
   addButton();
 })();
 
