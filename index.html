@@ -12,7 +12,7 @@ input[type=color]{height:38px}
 button{background:#8c7355;color:#fff;border:1px solid #d4af37;padding:5px 10px;cursor:pointer;font-weight:bold}
 button:hover{background:#a38865}
 .big{width:100%;padding:11px;font-size:15px}
-#gc{position:relative;width:min(920px,100%);margin:6px auto;border:4px solid #4a3b2c;background:#000}#gc.combat-mode{width:min(700px,100%)}
+#gc{position:relative;width:min(920px,100%);margin:6px auto;border:4px solid #4a3b2c;background:#000}#gc.combat-mode{width:min(920px,100%)}
 #cv{display:block;width:100%;height:auto;cursor:pointer}
 #win{position:absolute;inset:10px;background:rgba(25,20,16,.97);border:2px solid #d4af37;padding:12px;overflow:auto;text-align:left;z-index:5}
 #win .x{position:absolute;top:6px;right:6px;background:#c0392b}
@@ -82,6 +82,7 @@ h3,h4{color:#d4af37;margin:6px 0}
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
     <div><b class="g">👤 Compte : <span id="activePseudoLabel"></span></b> <small style="color:#2ecc71">● Sauvegarde auto personnelle active</small></div>
     <button onclick="logoutAccount()" style="background:#7b241c;font-size:11px">🚪 Déconnexion</button>
+     <button onclick="openAethOwnerLogin()" style="background:#6c3483;font-size:11px">👑 Compte propriétaire</button>
   </div>
   <div id="charListBox" style="margin-bottom:10px"></div>
   <hr style="border:none;border-top:1px solid #4a3b2c;margin:10px 0">
@@ -197,7 +198,17 @@ const AC=[
 const ST=[{k:"eq",x:80,y:70,c:"#c0392b",t:"Équipement"},{k:"rs",x:200,y:70,c:"#27ae60",t:"Ressources"},{k:"cs",x:540,y:70,c:"#2980b9",t:"Consommables"}];
 const HV={eq:{n:"Hôtel des Équipements",f:t=>["head","cape","weapon","amulet"].includes(t)},rs:{n:"Hôtel des Ressources",f:t=>t=="res"},cs:{n:"Hôtel des Consommables",f:t=>t=="cons"}};
 const SL={head:"Tête",cape:"Cape",weapon:"Arme",amulet:"Amulette"};
-const SP=[{k:"hit",n:"Coup",i:"⚔️",pa:3,lv:1,m:1,r:0},{k:"pow",n:"Frappe",i:"💥",pa:4,lv:3,m:1.8,r:0},{k:"zap",n:"Trait Arcanique",i:"⚡",pa:3,lv:6,m:1.4,r:3},{k:"ult",n:"Fléau",i:"☄️",pa:6,lv:10,m:3.4,r:1}];
+const CLASS_SPELLS={
+Iop:[{k:"iop_frappe",n:"Frappe du Iop",i:"⚔️",pa:3,lv:1,m:1.25,r:0,desc:"Coup puissant au corps-à-corps."},{k:"iop_colere",n:"Colère",i:"💢",pa:4,lv:3,m:1.9,r:0,desc:"Dégâts accrus sur cible affaiblie.",execute:1},{k:"iop_bond",n:"Bond fracassant",i:"🦶",pa:3,lv:6,m:1.45,r:1,desc:"Frappe et gagne un bouclier.",shield:18},{k:"iop_destin",n:"Épée du Destin",i:"☄️",pa:6,lv:10,m:3.25,r:1,desc:"Attaque dévastatrice."}],
+Cra:[{k:"cra_fleche",n:"Flèche précise",i:"🏹",pa:3,lv:1,m:1.15,r:4,desc:"Tir fiable à longue portée."},{k:"cra_perfo",n:"Flèche perforante",i:"🎯",pa:4,lv:3,m:1.75,r:5,desc:"Perce les boucliers.",pierce:1},{k:"cra_recul",n:"Flèche de recul",i:"💨",pa:3,lv:6,m:1.35,r:5,desc:"Affaiblit la prochaine attaque.",weaken:1},{k:"cra_pluie",n:"Pluie de flèches",i:"🌧️",pa:6,lv:10,m:2.9,r:5,desc:"Salve puissante à distance."}],
+Eniripsa:[{k:"eni_mot",n:"Mot blessant",i:"✨",pa:3,lv:1,m:1,r:3,desc:"Attaque et soigne un peu.",healPct:.12},{k:"eni_soin",n:"Mot revitalisant",i:"💚",pa:4,lv:3,m:.85,r:3,desc:"Attaque et rend des PV.",healPct:.32},{k:"eni_drain",n:"Mot vampirique",i:"🩸",pa:3,lv:6,m:1.45,r:3,desc:"Vole des PV à la cible.",stealPct:.25},{k:"eni_sacre",n:"Mot sacré",i:"🌟",pa:6,lv:10,m:2.8,r:4,desc:"Puissant sort de lumière et soin.",healPct:.4}],
+Sram:[{k:"sram_lame",n:"Lame sournoise",i:"🗡️",pa:3,lv:1,m:1.25,r:1,desc:"Frappe avec critique accru.",critBonus:10},{k:"sram_poison",n:"Poison insidieux",i:"☠️",pa:4,lv:3,m:1,r:3,desc:"Empoisonne pendant 3 tours.",poison:3},{k:"sram_ombre",n:"Pas de l'ombre",i:"🌑",pa:3,lv:6,m:1.55,r:2,desc:"Renforce les prochaines attaques.",buff:1},{k:"sram_exec",n:"Exécution",i:"💀",pa:6,lv:10,m:3.1,r:1,desc:"Frappe les cibles affaiblies.",execute:1}],
+Ecaflip:[{k:"eca_griffe",n:"Griffe joueuse",i:"🐾",pa:3,lv:1,m:1.15,r:2,desc:"Attaque avec critique accru.",critBonus:8},{k:"eca_roulette",n:"Roulette",i:"🎲",pa:4,lv:3,m:1.2,r:3,desc:"Chance : dégâts ou soin bonus.",roulette:1},{k:"eca_chance",n:"Chance d'Ecaflip",i:"🍀",pa:3,lv:6,m:1.45,r:3,desc:"Frappe et gagne une protection.",shield:14,critBonus:5},{k:"eca_jackpot",n:"Jackpot",i:"💰",pa:6,lv:10,m:3.5,r:3,desc:"Gros dégâts, critique accru.",critBonus:20}]
+};
+const SP=CLASS_SPELLS.Iop;
+function classSpells(cl){return CLASS_SPELLS[cl]||CLASS_SPELLS.Iop;}
+function currentSpells(){return classSpells(P?.cls);}
+function selectedSpell(){const a=currentSpells();return a.find(x=>x.k===P?.sp)||a[0];}
 let P,E,cv,cx,cur="sanct",inC=0,turn="p",tut=0,gameOn=0,dmgT=[],tick=0,S={kills:0,k:{},q:0,z:{},tr:0},qs={},qp={},A={},B=[],hk="eq",SV=SRV.Aethelgard;
 // --- Combat de groupe (tour par tour façon Dofus) : état partagé
 let combatId="",turnSeq=0,turnEndAt=0,turnStartedAt=0,roundNo=0,mobBusy=false,meDown=false,combatTickIv=null,AI_HITS=[],lastTimerSec=-1,prepZeroAt=0;
@@ -206,7 +217,7 @@ const RESPAWN_MS=45000;
 function rc(c,x,y,w,h,f){c.fillStyle=f;c.fillRect(x,y,w,h)}
 function sh(col,a){const safe=(typeof col==="string"&&col.startsWith("#")&&col.length===7)?col:"#888888";const n=parseInt(safe.slice(1),16),f=v=>Math.max(0,Math.min(255,v));return"#"+((1<<24)+(f((n>>16)+a)<<16)+(f((n>>8&255)+a)<<8)+f((n&255)+a)).toString(16).slice(1)}
 function toast(m){const d=document.createElement("div");d.textContent=m;$("toast")?.appendChild(d);setTimeout(()=>d.remove(),3800)}
-function maxHp(){if(!P||!CL[P.cls])return 100;let h=CL[P.cls].hp+(P.lv-1)*10;for(const k in P.eq)if(P.eq[k]&&IT[P.eq[k]])h+=IT[P.eq[k]].hp||0;return Math.round(h*pg())}
+function maxHp(){if(!P||!CL[P.cls])return 100;let h=CL[P.cls].hp+(P.lv-1)*10;for(const k in P.eq)if(P.eq[k]&&IT[P.eq[k]])h+=IT[P.eq[k]].hp||0;const value=Math.round(h*pg()),cap=Number.isFinite(value)?Math.max(1,Math.min(1000000,value)):1000000;P.hp=Math.max(0,Math.min(Number(P.hp)||0,cap));return cap}
 function atk(){if(!P)return 0;let a=0;for(const k in P.eq)if(P.eq[k]&&IT[P.eq[k]])a+=IT[P.eq[k]].at||0;return a}
 function add(i,n=1){if(!P)return;P.inv[i]=(P.inv[i]||0)+n}
 function rem(i){if(!P||!P.inv[i])return;if(--P.inv[i]<=0)delete P.inv[i]}
@@ -214,7 +225,7 @@ const MK={},mk=i=>MK[i]||1;setInterval(()=>{for(const i in IT)MK[i]=Math.max(.8,
 function bp(i){return Math.ceil(IT[i].p*1.25*SV.pm*mk(i))}function sp(i){return Math.floor(IT[i].p*.6*SV.pm*mk(i))}
 function dr(){if(!P||!CL[P.cls])return"18–28 · crit 5%";const k=CL[P.cls].dm*pg(),b=P.lv*2+atk();return Math.round((18+b)*k)+"–"+Math.round((28+b)*k)+" · crit "+(5+crit())+"%"}
 function st(i){const t=IT[i];if(!t)return"";return(t.hp?" PV+"+t.hp:"")+(t.at?" Atq+"+t.at:"")+(t.heal?" Soin "+t.heal:"")+(t.cr?" Crit+"+t.cr+"%":"")+(t.ls?" Vol "+t.ls+"%":"")}
-function gain(xp,g){if(!P)return;const sXp=Math.max(1,Math.round(xp*(SV.xpM||1)));const sG=Math.max(0,Math.round(g*(SV.gM||1)));P.xp+=sXp;P.gold+=sG;if(P.lv>=100){P.px=(P.px||0)+P.xp;P.xp=0;while(P.px>=PX()){P.px-=PX();P.par=(P.par||0)+1;toast("✨ Paragon "+P.par)}}while(P.lv<100&&P.xp>=xpn(P.lv)){P.xp-=xpn(P.lv);P.lv++;P.hp=maxHp();toast("⭐ Niveau "+P.lv+" !"+SP.filter(s=>s.lv==P.lv).map(s=>" ✨ Sort : "+s.n).join("")+(Object.values(IT).some(t=>t.s&&t.lv==P.lv)?" 🏪 Nouveaux objets en HV !":""))}}
+function gain(xp,g){if(!P)return;const sXp=Math.max(1,Math.round(xp*(SV.xpM||1)));const sG=Math.max(0,Math.round(g*(SV.gM||1)));P.xp+=sXp;P.gold+=sG;if(P.lv>=100){P.px=(P.px||0)+P.xp;P.xp=0;while(P.px>=PX()){P.px-=PX();P.par=(P.par||0)+1;toast("✨ Rang d’Éternité "+P.par)}}while(P.lv<100&&P.xp>=xpn(P.lv)){P.xp-=xpn(P.lv);P.lv++;P.hp=maxHp();toast("⭐ Niveau "+P.lv+" !"+classSpells(P.cls).filter(s=>s.lv==P.lv).map(s=>" ✨ Sort : "+s.n).join("")+(Object.values(IT).some(t=>t.s&&t.lv==P.lv)?" 🏪 Nouveaux objets en HV !":""))}}
 
 const CHALL_POOL = [
   { id: "nomade", n: "Nomade", d: "Termine le combat en utilisant tous tes PM à chaque tour (si PM > 0).", xpPct: 35, gPct: 20, fail: 0, usedPmThisTurn: 0 },
@@ -318,7 +329,7 @@ function initWorldGrid(){
   for(let L=10;L<=100;L+=10)AC.push({n:'Niveau '+L,d:'Atteindre le niveau '+L,f:()=>P.lv>=L,g:L*L*5,x:0});
   [100,1000,5000,15000,40000].forEach(n=>AC.push({n:n+' victoires',d:'Vaincre '+n+' monstres',f:()=>S.kills>=n,g:n*10,x:0}));
   ZS.forEach(z=>{const d=Z[z],k=d.m[0],c=d.m[d.m.length-1],q=xpn(d.zl);AC.push({n:'Explorateur : '+d.n,d:'Visiter la zone',f:()=>S.z[z],g:d.zl*15,x:Math.round(q*.03)},{n:'Tueur de '+MON[k].n,d:'Vaincre 150 '+MON[k].n,f:()=>S.k[k]>=150,g:d.zl*80,x:Math.round(q*.1)},{n:'Briseur : '+d.n,d:'Vaincre le champion',f:()=>S.k[c]>=1,g:d.zl*40,x:Math.round(q*.05)})});
-  AC.push({n:'Récolteur',d:'Récolter 200 ressources',f:()=>P.gat>=200,g:500,x:0},{n:'Forgeron',d:'Forger 25 objets',f:()=>S.cr>=25,g:2000,x:0},{n:'Légende vivante',d:'Trouver un objet légendaire',f:()=>S.leg>=1,g:3000,x:0},{n:'Maître des Failles',d:'Atteindre la faille 10',f:()=>P.gr>=10,g:20000,x:0},{n:'Paragon 10',d:'Atteindre le niveau de paragon 10',f:()=>P.par>=10,g:50000,x:0});
+  AC.push({n:'Récolteur',d:'Récolter 200 ressources',f:()=>P.gat>=200,g:500,x:0},{n:'Forgeron',d:'Forger 25 objets',f:()=>S.cr>=25,g:2000,x:0},{n:'Légende vivante',d:'Trouver un objet légendaire',f:()=>S.leg>=1,g:3000,x:0},{n:'Maître des Failles',d:'Atteindre la faille 10',f:()=>P.gr>=10,g:20000,x:0},{n:'Éternité 10',d:'Atteindre le rang d’Éternité 10',f:()=>P.par>=10,g:50000,x:0});
 
   setGridPos("village", GX0, GY0); setGridPos("port", GX0, GY0+1); setGridPos("plage", GX0-1, GY0);
   setGridPos("foret", GX0+1, GY0); setGridPos("entree", GX0, GY0-1); setGridPos("cave1", GX0+1, GY0-1);
@@ -726,6 +737,51 @@ if(isDungeonRoomZone(z) && DJ_RUN){
 }
 drawEdgeDarken(z)}
 
+let COMBAT_BLOCKS=[], COMBAT_BLOCK_LOOKUP=new Set();
+function buildCombatBlocks(seedText){
+  // Obstacles organisés en petits ensembles cohérents (rochers, barricades, bosquets ou cristaux).
+  // La graine zone+combat conserve la même carte chez tous les joueurs du même combat.
+  let seed=2166136261;
+  for(const ch of String(seedText||cur)){seed^=ch.charCodeAt(0);seed=Math.imul(seed,16777619);}
+  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  const cells=[], used=new Set();
+  const shapes=[
+    [[0,0],[1,0],[0,1]],                 // amas de rochers
+    [[0,0],[1,0],[2,0],[1,1]],           // barricade courte
+    [[0,0],[0,1],[1,1],[2,1]],            // bosquet en L
+    [[0,0],[1,0],[1,1],[2,1],[2,2]]      // veine de cristaux
+  ];
+  const clusters=3+Math.floor(rand()*2);
+  for(let n=0;n<clusters;n++){
+    const shape=shapes[Math.floor(rand()*shapes.length)], kind=Math.floor(rand()*4);
+    let placed=false;
+    for(let tries=0;tries<70&&!placed;tries++){
+      const ox=6+Math.floor(rand()*7), oy=1+Math.floor(rand()*9), flip=rand()<.5?-1:1;
+      const candidate=shape.map(([dx,dy])=>[ox+dx*flip,oy+dy]);
+      if(candidate.some(([x,y])=>x<6||x>13||y<1||y>10||used.has(x+","+y)))continue;
+      // Garde des couloirs ouverts entre les deux camps et autour des groupes.
+      if(candidate.some(([x,y])=>used.has((x-1)+","+y)&&used.has((x+1)+","+y)&&used.has(x+","+(y-1))&&used.has(x+","+(y+1))))continue;
+      candidate.forEach(([x,y])=>{used.add(x+","+y);cells.push({x,y,kind});});
+      placed=true;
+    }
+  }
+  return cells;
+}
+function isCombatBlocked(x,y){return COMBAT_BLOCK_LOOKUP.has(x+","+y);}
+function combatPathDistance(sx,sy,tx,ty,maxSteps=99){
+  const queue=[[sx,sy,0]], seen=new Set([sx+","+sy]);
+  for(let i=0;i<queue.length;i++){
+    const [x,y,d]=queue[i]; if(x===tx&&y===ty)return d;
+    if(d>=maxSteps)continue;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx,ny=y+dy,k=nx+","+ny;
+      if(nx<0||nx>=18||ny<0||ny>=12||seen.has(k)||isCombatBlocked(nx,ny))continue;
+      if((nx!==tx||ny!==ty)&&isCellOccupied(nx,ny))continue;
+      seen.add(k);queue.push([nx,ny,d+1]);
+    }
+  }
+  return Infinity;
+}
 let ENEMIES=[], curIdx=0, ALLIES=[], TURN_ORDER=[], turnPos=0, activeActor=null;
 let prepRemainingSec=0, prepLocked=true, prepTimerInterval=null, combatHostId=null;
 
@@ -880,22 +936,30 @@ function forceNext(){
   applyTurn(next);
 }
 function pickStartCell(){
-  const rows=[4,3,5,2,6,1,7,0];
+  const rows=[5,4,6,3,7,2,8,1,9,0,10,11];
   P.gx=-9; P.gy=-9;
   for(const q of [2,1,3,0,4]) for(const r of rows) if(!isCellOccupied(q,r)){ P.gx=q; P.gy=r; P.x=P.tx=q*T+25; P.y=P.ty=r*T+40; return; }
   P.gx=2; P.gy=4; P.x=P.tx=2*T+25; P.y=P.ty=4*T+40;
 }
 function applyMobs(arr){
   if(!Array.isArray(arr)) return;
-  arr.forEach((sm, idx)=>{ const en=ENEMIES[idx]; if(!en||!sm) return; if(sm.k) en.k=sm.k; en.hp=sm.hp; en.alive=sm.alive; en.gx=sm.gx; en.gy=sm.gy; en.pa=sm.pa; en.pm=sm.pm; if(en._src){ en._src.hp=sm.hp; en._src.alive=sm.alive; } });
+  arr.forEach((sm, idx)=>{
+    const en=ENEMIES[idx]; if(!en||!sm) return;
+    if(sm.k) en.k=sm.k;
+    en.hp=sm.hp; en.alive=!!sm.alive; en.gx=sm.gx; en.gy=sm.gy; en.pa=sm.pa; en.pm=sm.pm;
+    if(sm.state&&typeof sm.state==="object") Object.keys(sm.state).forEach(k=>{en[k]=Array.isArray(sm.state[k])?sm.state[k].slice():sm.state[k];});
+    en.ex=en.gx*T+25; en.ey=en.gy*T+40;
+    if(en._src){ en._src.hp=sm.hp; en._src.alive=!!sm.alive; }
+  });
 }
 function replaceEnemies(arr){
   if(!Array.isArray(arr)) return;
   ENEMIES = arr.map((sm, idx)=>{
     const prev=ENEMIES[idx], spc=monSpec(sm.k);
     const base=(prev && prev.k===sm.k) ? prev : { k: sm.k, x: 0, y: 0, rt: 0, grp: 0 };
-    Object.assign(base, { hp: sm.hp, alive: sm.alive, gx: sm.gx, gy: sm.gy, pa: sm.pa, pm: sm.pm, maxPa: spc.pa||6, maxPm: spc.pm||2, _cid: idx+1, hit: 0 });
-    if(typeof base.ex!=="number"){ base.ex=sm.gx*T+25; base.ey=sm.gy*T+40; }
+    Object.assign(base, { hp: sm.hp, alive: !!sm.alive, gx: sm.gx, gy: sm.gy, pa: sm.pa, pm: sm.pm, maxPa: spc.pa||6, maxPm: spc.pm||2, _cid: idx+1, hit: 0 });
+    if(sm.state&&typeof sm.state==="object") Object.keys(sm.state).forEach(k=>{base[k]=Array.isArray(sm.state[k])?sm.state[k].slice():sm.state[k];});
+    base.ex=sm.gx*T+25; base.ey=sm.gy*T+40;
     return base;
   });
   E = ENEMIES.find(x=>x.alive) || ENEMIES[0];
@@ -953,9 +1017,20 @@ function runHostMobTurn(){
     applyTurn(next);
   }, 520);
 }
+
+const _oldApplyTurnMechanics=applyTurn;
+applyTurn=function(nextId){
+  _oldApplyTurnMechanics(nextId);
+  if(!inC||!P||!isMyTurnNow())return;
+  if(P._rooted){P.pm=Math.max(0,P.pm-2);P._rooted=0;toast("🌿 Racines : -2 PM ce tour.");}
+  if(P._burning>0){const burn=Math.max(3,Math.round(P.lv*1.4));P.hp=Math.max(1,P.hp-burn);P._burning--;toast("🔥 Brûlure : -"+burn+" PV.");}
+  if(P._tide)P._tide=0;
+  ui(true);
+};
+
 function sendSnapshot(toId){
   const me={ id: MP_STATE.clientId, name: P.name||P.cls, cls: P.cls, col: P.col, lv: P.lv||1, hp: P.hp, mhp: maxHp(), pa: P.pa, pm: P.pm, gx: P.gx, gy: P.gy, dead: meDown?1:0 };
-  const others=ALLIES.map(a=>({ id: a.id, name: a.name, cls: a.cls, col: a.col, lv: a.lv, hp: a.hp, mhp: a.mhp, pa: a.pa, pm: a.pm, gx: a.gx, gy: a.gy, dead: a.dead?1:0 }));
+  const others=ALLIES.map(a=>({ id: a.id, name: a.name, cls: a.cls, col: a.col, lv: a.lv, hp: a.hp, mhp: a.mhp, pa: a.pa, pm: a.pm, gx: a.gx, gy: a.gy, dead: a.dead?1:0, pstate:a.pstate||{} }));
   sendCombatSync("snapshot", {
     toId, hostId: combatHostId, players: [me, ...others],
     order: TURN_ORDER.map(a=>a.id), activeId: activeActor?activeActor.id:null, seq: turnSeq, round: roundNo,
@@ -964,14 +1039,15 @@ function sendSnapshot(toId){
 }
 // Un joueur qui rejoint reçoit l'état exact du combat (monstres, alliés, placement ou tour en cours)
 function applySnapshot(msg){
+  if(Array.isArray(msg.blocks)){COMBAT_BLOCKS=msg.blocks;COMBAT_BLOCK_LOOKUP=new Set(COMBAT_BLOCKS.map(o=>o.x+","+o.y));}
   if(msg.hostId) combatHostId = msg.hostId;
   if(Array.isArray(msg.mobs)) replaceEnemies(msg.mobs);
   const me=MP_STATE.clientId, pls=msg.players||[];
   pls.forEach(p=>{
     if(p.id===me) return;
     let al=ALLIES.find(x=>x.id===p.id);
-    if(!al){ al={ id:p.id, name:p.name, cls:p.cls||"Iop", col:p.col||"#5dade2", lv:p.lv||1, hp:p.hp, mhp:p.mhp, pa:p.pa, pm:p.pm, gx:p.gx, gy:p.gy, ex:p.gx*T+25, ey:p.gy*T+40, face:1, atk:0, hit:0, dead:p.dead?1:0, lastMsg:Date.now() }; ALLIES.push(al); }
-    else Object.assign(al, { gx:p.gx, gy:p.gy, hp:p.hp, mhp:p.mhp, pa:p.pa, pm:p.pm, dead:p.dead?1:0, lastMsg:Date.now() });
+    if(!al){ al={ id:p.id, name:p.name, cls:p.cls||"Iop", col:p.col||"#5dade2", lv:p.lv||1, hp:p.hp, mhp:p.mhp, pa:p.pa, pm:p.pm, gx:p.gx, gy:p.gy, ex:p.gx*T+25, ey:p.gy*T+40, face:1, atk:0, hit:0, dead:p.dead?1:0, pstate:p.pstate||{}, lastMsg:Date.now() }; ALLIES.push(al); }
+    else Object.assign(al, { gx:p.gx, gy:p.gy, ex:p.gx*T+25, ey:p.gy*T+40, hp:p.hp, mhp:p.mhp, pa:p.pa, pm:p.pm, dead:p.dead?1:0, pstate:p.pstate||{}, lastMsg:Date.now() });
   });
   ALLIES = ALLIES.filter(a=>pls.some(p=>p.id===a.id));
   roundNo = msg.round || 1;
@@ -1033,8 +1109,14 @@ function getMobGroup(zk, m){
   if(!m.grp)return [m];
   return list.filter(x=>x.alive&&x.grp==m.grp);
 }
-function arena(){const c=cx;rc(c,0,0,W,H,"#1c1815");for(let r=0;r<8;r++)for(let q=0;q<14;q++){rc(c,q*T,r*T,T,T,(r+q)%2?"#221c18":"#2b241f");c.strokeStyle="rgba(212,175,55,.15)";c.strokeRect(q*T,r*T,T,T);
-if(isPrepOpen()){if(q<=4&&!isCellOccupied(q,r))rc(c,q*T+2,r*T+2,T-4,T-4,"rgba(52,152,219,.28)")}else if(isMyTurnNow()){const d=D(P.gx,P.gy,q,r),rng=CL[P.cls].r+(SP.find(x=>x.k==P.sp)||SP[0]).r;
+function arena(){const c=cx;rc(c,0,0,W,H,"#1c1815");for(let r=0;r<12;r++)for(let q=0;q<18;q++){rc(c,q*T,r*T,T,T,(r+q)%2?"#221c18":"#2b241f");c.strokeStyle="rgba(212,175,55,.15)";c.strokeRect(q*T,r*T,T,T);
+if(isCombatBlocked(q,r)){
+  const ob=COMBAT_BLOCKS.find(o=>o.x===q&&o.y===r), pal=[["#59636a","#89949a"],["#66513b","#a17b4d"],["#315b38","#54864b"],["#4d465b","#81729b"]], colors=pal[(ob&&ob.kind)||0];
+  rc(c,q*T+3,r*T+5,T-6,T-9,colors[0]);rc(c,q*T+7,r*T+8,T-16,5,colors[1]);rc(c,q*T+5,r*T+25,T-7,4,"rgba(0,0,0,.35)");
+  c.strokeStyle="rgba(0,0,0,.65)";c.lineWidth=2;c.strokeRect(q*T+3.5,r*T+5.5,T-7,T-10);
+  c.fillStyle="rgba(255,255,255,.13)";c.fillRect(q*T+6,r*T+7,4,3);
+}
+if(isPrepOpen()){if(q<=4&&!isCellOccupied(q,r))rc(c,q*T+2,r*T+2,T-4,T-4,"rgba(52,152,219,.28)")}else if(isMyTurnNow()){const d=D(P.gx,P.gy,q,r),rng=CL[P.cls].r+selectedSpell().r;
 const onEnemy=ENEMIES.some(e=>e.alive&&e.gx==q&&e.gy==r);
 if(onEnemy&&d<=rng)rc(c,q*T+2,r*T+2,T-4,T-4,"rgba(231,76,60,.45)");
 else if(!onEnemy&&d>0&&d<=P.pm)rc(c,q*T+2,r*T+2,T-4,T-4,"rgba(52,152,219,.28)")}}
@@ -1264,11 +1346,11 @@ else{const e=P.eq;if(e.head&&e.cape&&e.weapon)dlg(n,"Tu as fière allure ! Je t�
 function talk(n){if(n==NP.eldrin)return eld();
 const q=Q.find(q=>q.npc==n.id&&qs[q.id]!=2&&(!q.req||qs[q.req]==2));
 if(!q)return dlg(n,n.l[R(0,n.l.length-1)]);
-if(!qs[q.id])return dlg(n,`<b>${q.n}</b><br>${q.d}<br><span class=g>Récompense : ${q.xp} XP, ${q.g} Oryons${q.it?", "+IT[q.it].n:""}</span>`,[["Accepter",()=>{qs[q.id]=1;qp[q.id]=0;toast("📜 Quête : "+q.n);closeWin()}],["Plus tard",closeWin]]);
+if(!qs[q.id])return dlg(n,`<b>${q.n}</b><br>${q.d}<br><span class=g>Récompense : ${q.xp*4} XP, ${q.g*2} Oryons${q.it?", "+IT[q.it].n:""}</span>`,[["Accepter",()=>{qs[q.id]=1;qp[q.id]=0;toast("📜 Quête : "+q.n);closeWin()}],["Plus tard",closeWin]]);
 const ok=prog(q)>=q.c;dlg(n,`<b>${q.n}</b> — ${Math.min(prog(q),q.c)}/${q.c}<br>${ok?"Parfait, tu as tout !":q.d}`,ok?[["Terminer la quête",()=>fin(q)]]:[["OK",closeWin]])}
-function fin(q){if(q.t=="bring")for(let i=0;i<q.c;i++)rem(q.k);const qxp=q.xp*6;gain(qxp,q.g);if(q.it)add(q.it);qs[q.id]=2;S.q++;toast("✅ "+q.n+" : +"+qxp+" XP, +"+q.g+" 🔮");checkAch();closeWin();ui(true);saveGameAuto(true)}
+function fin(q){if(q.t=="bring")for(let i=0;i<q.c;i++)rem(q.k);const qxp=q.xp*4,qoryons=q.g*2;gain(qxp,qoryons);if(q.it)add(q.it);qs[q.id]=2;S.q++;toast("✅ "+q.n+" : +"+qxp+" XP, +"+qoryons+" Oryons 🔮");checkAch();closeWin();ui(true);saveGameAuto(true)}
 function invW(){if(inC)return toast("Impossible en plein combat !");
-const e=P.eq;let h=`<h3>🎒 Inventaire <button onclick="junk()">♻️ Vendre ⚪🔵</button></h3><div class=row><div style="text-align:center"><canvas id=pv width=120 height=140></canvas><div>${P.cls} · Niv. ${P.lv}</div><div class=pv>PV ${P.hp}/${maxHp()}</div><div>⚔️ Dégâts ${dr()}</div></div><div style="flex:1;min-width:240px"><h4>Équipé</h4>`;
+const e=P.eq;let h=`<h3>🎒 Inventaire <button onclick="junk()">♻️ Vendre ⚪🔵</button></h3><div class=row><div style="text-align:center"><canvas id=pv width=120 height=140></canvas><div>${P.cls} · Niv. ${P.lv}</div>${P.lv>=100?`<div style="color:#d4af37">✨ Rang d’Éternité ${P.par||0}</div>`:""}<div class=pv>PV ${P.hp}/${maxHp()}</div><div>⚔️ Dégâts ${dr()}</div></div><div style="flex:1;min-width:240px"><h4>Équipé</h4>`;
 for(const k in SL)h+=`<div class=it><span><b>${SL[k]}</b> : ${e[k]?IT[e[k]].n+"<small>"+st(e[k])+"</small>":"—"}</span>${e[k]?`<button onclick="uneq('${k}')">Retirer</button>`:""}</div>`;
 [["Équipements",t=>SL[t]],["Consommables",t=>t=="cons"],["Ressources",t=>t=="res"]].forEach(g=>{const ids=Object.keys(P.inv).filter(i=>g[1](IT[i].t));if(!ids.length)return;h+=`<h4>${g[0]}</h4>`;ids.forEach(i=>{h+=`<div class=it><span>${IT[i].n} ×${P.inv[i]}<small>${st(i)}${IT[i].lv>P.lv?" 🔒Niv."+IT[i].lv:""}</small></span>${SL[IT[i].t]?`<button onclick="eqp('${i}')">Équiper</button>`:IT[i].t=="cons"?`<button onclick="use('${i}')">Utiliser</button>`:""}</div>`})});
 if(!Object.keys(P.inv).length)h+="<i>Sac vide…</i>";
@@ -1306,6 +1388,7 @@ function buy(i){if(P.gold<bp(i))return toast("Pas assez d’Oryons !");P.gold-=b
 function sell(i){P.gold+=sp(i);rem(i);S.tr++;checkAch();hv(hk);ui(true)}
 
 function isCellOccupied(q,r,ignoreId=null){
+  if(isCombatBlocked(q,r))return true;
   if(!ignoreId&&P.gx==q&&P.gy==r)return true;
   if(ALLIES.some(al=>!al.dead&&al.gx==q&&al.gy==r))return true;
   return ENEMIES.some(e=>e.alive&&e._cid!==ignoreId&&e.gx==q&&e.gy==r);
@@ -1313,15 +1396,20 @@ function isCellOccupied(q,r,ignoreId=null){
 function enterArenaWithMobs(mobList, isJoinExisting=false, joinTargetPeer=null){
   if(!mobList || !mobList.length || !P) return;
   stopPrepTimer(); stopCombatTick();
-  inC=1; turn="p"; W=700; H=400; syncCanvasDimensions(W, H); $("gc").classList.add("combat-mode");
-  const slots=[[11,4],[12,2],[12,6],[10,3],[10,5]];
+  inC=1; turn="p"; W=900; H=600; syncCanvasDimensions(W, H); $("gc").classList.add("combat-mode");
+  combatId = isJoinExisting ? ((joinTargetPeer && joinTargetPeer.cId) || "") : (MP_STATE.clientId + "_" + Date.now());
+  COMBAT_BLOCKS=buildCombatBlocks(cur+"|"+combatId);
+  COMBAT_BLOCK_LOOKUP=new Set(COMBAT_BLOCKS.map(o=>o.x+","+o.y));
+  const enemyCells=[];
+  for(let gy=1;gy<=10;gy++) for(let gx=13;gx<=17;gx++) if(!isCombatBlocked(gx,gy)) enemyCells.push([gx,gy]);
+  // Placement aléatoire, sans chevauchement. L'hôte transmet ces coordonnées dans le snapshot.
+  for(let i=enemyCells.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[enemyCells[i],enemyCells[j]]=[enemyCells[j],enemyCells[i]];}
   ENEMIES=mobList.map((srcMob,idx)=>{
-    const spc=monSpec(srcMob.k), sl=slots[idx]||[11,4];
+    const spc=monSpec(srcMob.k), sl=enemyCells[idx]||[12,4];
     srcMob.hp=Math.max(1, Math.min(spc.hp, srcMob.hp || spc.hp));
     return { ...srcMob, _src:srcMob, _cid:idx+1, gx:sl[0], gy:sl[1], ex:sl[0]*T+25, ey:sl[1]*T+40, pa:spc.pa||6, pm:spc.pm||2, maxPa:spc.pa||6, maxPm:spc.pm||2, hit:0 };
   });
   ALLIES=[];
-  combatId = isJoinExisting ? ((joinTargetPeer && joinTargetPeer.cId) || "") : (MP_STATE.clientId + "_" + Date.now());
   combatHostId = isJoinExisting ? ((joinTargetPeer && (joinTargetPeer.cHost || joinTargetPeer.id)) || MP_STATE.clientId) : MP_STATE.clientId;
   meDown=false; roundNo=0; turnSeq=0; mobBusy=false; prepZeroAt=0; lastTimerSec=-1; turnEndAt=0; activeActor=null; TURN_ORDER=[]; turnPos=0;
   if(isJoinExisting){
@@ -1350,6 +1438,7 @@ function joinPeerCombat(peerId){
   const peer = MP_STATE.peers[peerId]; if(!peer) return toast("Ce joueur n’est plus disponible.");
   if(peer.z !== cur) return toast("Rejoins d’abord sa zone (" + ((Z[peer.z]&&Z[peer.z].n)||peer.z) + ") !");
   if(!peer.inC) return toast("Ce joueur n’est plus en combat.");
+  if(inC) return toast("Tu es déjà dans un combat.");
   if(!peer.cId) return toast("Synchronisation du combat en cours, réessaie dans une seconde.");
   if(!peer.cOpen) return toast("🔒 Ce combat est verrouillé : il a déjà commencé (comme dans Dofus, on rejoint pendant le placement).");
   const d = Z[cur] || {}; if(!d.mo || !d.mo.length) d.mo = spawnZoneMobs(cur);
@@ -1362,33 +1451,98 @@ function cclick(mx,my){
   const tx=mx/T|0,ty=my/T|0;
   if(meDown) return toast("💀 Tu es K.O. — tes alliés continuent sans toi.");
   if(isPrepOpen()){
-    if(tx<0||tx>4||ty<0||ty>7||isCellOccupied(tx,ty)) return toast("📍 Place-toi sur une case bleue (zone de départ).");
+    if(tx<0||tx>4||ty<0||ty>11||isCellOccupied(tx,ty)) return toast("📍 Place-toi sur une case bleue (zone de départ).");
     P.gx=tx; P.gy=ty; P.face=1; sendCombatSync("move",{ gx:P.gx, gy:P.gy }); ui(true); return;
   }
   if(prepLocked) return toast("⏳ Le combat va commencer…");
   if(!isMyTurnNow()) return toast("⏳ Ce n’est pas ton tour ! (" + (activeActor ? activeActor.name : "…") + " joue)");
   const target=ENEMIES.find(e=>e.alive&&e.gx==tx&&e.gy==ty);
   if(target){
-    E=target; const s=SP.find(x=>x.k==P.sp)||SP[0];
+    E=target; const s=selectedSpell();
     if(D(P.gx,P.gy,tx,ty)>CL[P.cls].r+s.r)return toast("Trop loin !");
     if(P.pa<s.pa)return toast("Pas assez de PA !");
     P.pa-=s.pa; P.atk=14; P.face=target.gx>=P.gx?1:0;
-    const cr=Math.random()*100<5+crit(), d=Math.round((R(18,28)+P.lv*2+atk())*CL[P.cls].dm*s.m*(cr?2:1)*pg());
+    const cr=Math.random()*100<5+crit()+(s.critBonus||0); let d=Math.round((R(18,28)+P.lv*2+atk())*CL[P.cls].dm*s.m*(cr?2:1)*pg());
+    if(target.k==="crabe"&&!target._shellBroken){d=Math.round(d*.7);target._shellHits=(target._shellHits||0)+1;if(target._shellHits>=2){target._shellBroken=1;toast("🦀 Carapace fissurée : le Crabe est vulnérable !");}}
+    if(target._shield>0){const absorbed=Math.min(target._shield,d);target._shield-=absorbed;d-=absorbed;toast("🛡️ Le bouclier absorbe "+absorbed+" dégâts.");}
+    if(P._huntMark&&target.k==="loup"){d=Math.round(d*1.35);P._huntMark=0;toast("🐺 Marque de chasse consommée : +35% dégâts !");}
     if(ACTIVE_CHALL){ if(cr)ACTIVE_CHALL.didCrit=1; ACTIVE_CHALL.lastPaCost=s.pa; }
+    if(s.execute && target.hp<=monSpec(target.k).hp*.5)d=Math.round(d*1.2);
+    if(P._classBuff>0){d=Math.round(d*1.25);P._classBuff--;toast("🌑 Frappe renforcée !");}
+    let rouletteHeal=0;
+    if(s.roulette){if(Math.random()<.5){rouletteHeal=Math.ceil(maxHp()*.12);toast("🎲 Bonne fortune ! +"+rouletteHeal+" PV.");}else{d=Math.round(d*1.45);toast("🎲 Jackpot ! Dégâts augmentés.");}}
+    if(s.pierce && target._shield>0){const extra=Math.min(target._shield,Math.ceil(d*.25));target._shield-=extra;d+=extra;}
     target.hp-=d; if(target._src)target._src.hp=Math.max(0,target.hp);
+    if(rouletteHeal)P.hp=Math.min(maxHp(),P.hp+rouletteHeal);
+    if(s.poison){target._poison=Math.max(target._poison||0,s.poison);target._poisonDmg=Math.max(target._poisonDmg||0,Math.ceil((P.lv*1.8+atk())*.45));toast("☠️ Poison appliqué : "+target._poison+" tours.");}
+    if(s.weaken){target._weaken=1;toast("💨 La cible est affaiblie.");}
+    if(s.healPct||s.stealPct){const h=Math.ceil(d*(s.healPct||s.stealPct));P.hp=Math.min(maxHp(),P.hp+h);dmgT.push({x:P.x,y:P.y-55,t:"+"+h,c:"#2ecc71",a:1});}
+    if(s.shield){P._classShield=Math.max(P._classShield||0,s.shield+Math.round(P.lv*.8));toast("🛡️ Protection : "+P._classShield+" dégâts absorbés.");}
+    if(s.buff){P._classBuff=2;toast("🌑 Ombre affûtée : +25% aux 2 prochaines attaques.");}
+    if(target.k==="poutchf"&&d>0){const thorn=Math.min(12,Math.ceil(d*.08));P.hp=Math.max(0,P.hp-thorn);dmgT.push({x:P.x,y:P.y-55,t:"-"+thorn+" épines",c:"#2ecc71",a:1});toast("🌵 Épines vengeresses : -"+thorn+" PV.");if(P.hp<=0&&!meDown)goDown();}
     if(ls())P.hp=Math.min(maxHp(),P.hp+Math.round(d*ls()/100));
     target.hit=12; dmgT.push({x:target.ex,y:target.ey-60,t:(cr?"💥 -":"-")+d,c:cr?"#f4d03f":"#e74c3c",a:1});
     if(target.hp<=0){ target.alive=0; if(target._src){target._src.alive=0;target._src.hp=0;target._src.rt=Date.now()+RESPAWN_MS} toast("☠️ "+MON[target.k].n+" vaincu !"); const nextAlive=ENEMIES.find(x=>x.alive); if(nextAlive)E=nextAlive; }
     refreshOrder(); sendCombatSync("atk", { targetIdx: ENEMIES.indexOf(target), dmg: d, cr: cr?1:0, hp: Math.max(0,target.hp), alive: target.alive });
     ui(true); if(ENEMIES.every(x=>!x.alive))winC(); return;
   }
-  const d=D(P.gx,P.gy,tx,ty);
-  if(d>0&&d<=P.pm&&tx>=0&&tx<14&&ty>=0&&ty<8&&!isCellOccupied(tx,ty)){
+  const d=combatPathDistance(P.gx,P.gy,tx,ty,P.pm);
+  if(d>0&&d<=P.pm&&tx>=0&&tx<18&&ty>=0&&ty<12&&!isCellOccupied(tx,ty)){
     P.pm-=d; P.gx=tx; P.gy=ty; P.face=(E&&E.alive?E.gx:7)>=tx?1:0;
     if(ACTIVE_CHALL)ACTIVE_CHALL.spentPmInTurn=(ACTIVE_CHALL.spentPmInTurn||0)+d;
     sendCombatSync("move", { gx:P.gx, gy:P.gy, pa:P.pa, pm:P.pm }); ui(true);
   }
 }
+
+// === MECANIQUES TACTIQUES DES MONSTRES ET BOSS ===
+const MOB_MECH = {
+  dummy:{n:"Analyse",d:"Le mannequin annonce sa frappe avant de la lancer : profite du tour suivant pour te replacer."},
+  poutchf:{n:"Épines vengeresses",d:"Chaque coup reçu renvoie 8% des dégâts (max. 12 PV) à l'attaquant."},
+  crabe:{n:"Carapace renforcée",d:"Réduit les dégâts reçus de 30%. Après 2 attaques, sa carapace se fissure pendant 1 tour."},
+  loup:{n:"Marque de chasse",d:"Sa première morsure marque la cible : la prochaine attaque du loup inflige +35%."},
+  chauve:{n:"Écho vampirique",d:"À distance, aspire 15% des dégâts infligés pour récupérer ses PV."},
+  golem:{n:"Surcharge tellurique",d:"Un tour sur deux, prépare un séisme : frappe en zone au tour suivant (dégâts renforcés)."},
+  ver:{n:"Enfouissement",d:"Sous 40% PV, s'enterre : esquive la prochaine attaque et récupère 12% de ses PV."},
+  roi:{n:"Marée abyssale",d:"À 66% et 33% PV, déclenche une vague dévastatrice et gagne un bouclier temporaire."},
+  sylve_roi:{n:"Racines du gardien",d:"À 70% et 35% PV, invoque des racines : sa prochaine attaque immobilise et frappe plus fort."},
+  forge_golem:{n:"Fournaise instable",d:"À 70% et 35% PV, entre en surchauffe : dégâts augmentés, puis explosion après son tour."}
+};
+function mobMechanicText(k){const m=MOB_MECH[k];if(m)return "⚙️ "+m.n+" — "+m.d;const d=monSpec(k);return "⚙️ "+(d.role==="tank"?"Posture défensive : encaisse davantage et bloque les lignes.":d.role==="ranged"?"Tir de couverture : garde ses distances et punit les cibles isolées.":d.role==="skirmisher"?"Harceleur : contourne la cible et frappe après son déplacement.":"Pression offensive : alterne approche et frappes lourdes.");}
+const _oldRunSingleEnemyAI = runSingleEnemyAI;
+runSingleEnemyAI = function(m){
+  const d=monSpec(m.k), max=d.hp||m.hp;
+  m._mechTurn=(m._mechTurn||0)+1;
+  if(m._poison>0){const pd=m._poisonDmg||5;m.hp-=pd;m._poison--;if(m._src)m._src.hp=Math.max(0,m.hp);toast("☠️ Poison : -"+pd+" PV à "+d.n+".");if(m.hp<=0){m.alive=0;if(m._src){m._src.alive=0;m._src.hp=0;m._src.rt=Date.now()+RESPAWN_MS;}return;}}
+  // Passifs des monstres ordinaires
+  if(m.k==="ver" && m.hp<=max*.4 && !m._burrowUsed){m._burrowUsed=1;m._burrow=1;m.hp=Math.min(max,m.hp+Math.ceil(max*.12));toast("🪱 "+d.n+" s'enfouit : prochaine attaque esquivée !");}
+  if(m.k==="golem" && m._mechTurn%2===0){m._quake=1;toast("🪨 "+d.n+" prépare un séisme ! Éloigne-toi !");}
+  if(m.k==="crabe" && (m._shellHits||0)>=2){m._shellBroken=1;m._shellHits=0;toast("🦀 Carapace fissurée : le Crabe est vulnérable !");}
+  // Phases de boss, chaque seuil ne se déclenche qu'une fois.
+  if(d.boss){
+    const thresholds=m.k==="roi"?[.66,.33]:[.7,.35];
+    m._phases=m._phases||[];
+    thresholds.forEach((th,i)=>{if(m.hp<=max*th&&!m._phases.includes(i)){m._phases.push(i);m._rage=2;m._shield=Math.round(max*.12);m._special=1;toast("👑 PHASE "+(i+2)+" — "+d.n+" déclenche "+(m.k==="sylve_roi"?"Racines du gardien":m.k==="forge_golem"?"Fournaise instable":"Marée abyssale")+" ! Bouclier + attaque spéciale !");}});
+  }
+  if(m._rage>0){m._rage--;m._damageMult=1.45;}else m._damageMult=1;
+  if(m._weaken){m._damageMult*=.75;m._weaken=0;toast("💨 La cible affaiblie frappe moins fort !");}
+  if(m._quake){m._damageMult=(m._damageMult||1)*1.5;}
+  const hpBefore=P.hp;
+  _oldRunSingleEnemyAI(m);
+  if(P.hp<hpBefore && P._classShield>0){const lost=hpBefore-P.hp,abs=Math.min(lost,P._classShield);P._classShield-=abs;P.hp=Math.min(maxHp(),P.hp+abs);toast("🛡️ Bouclier de classe : "+abs+" dégâts absorbés.");}
+  // Effets propres à l'espèce après son action
+  const dealt=Math.max(0,hpBefore-P.hp);
+  if(dealt>0){
+    if(m.k==="chauve"){const heal=Math.ceil(dealt*.15);m.hp=Math.min(max,m.hp+heal);toast("🦇 Écho vampirique : +"+heal+" PV au monstre.");}
+    if(m.k==="loup" && !m._marked){m._marked=1;P._huntMark=1;toast("🐺 Tu es marqué : prochaine attaque du Loup renforcée !");}
+    if(m.k==="sylve_roi" && m._special){P._rooted=1;toast("🌿 Racines : tes PM seront réduits au prochain tour.");}
+    if(m.k==="forge_golem" && m._special){P._burning=2;toast("🔥 Fournaise : brûlure pendant 2 tours !");}
+    if(m.k==="roi" && m._special){P._tide=1;toast("🌊 Marée abyssale : la prochaine frappe du Roi est amplifiée !");}
+  }
+  if(m.k==="golem" && m._quake){m._quake=0;toast("💥 Séisme ! Le Golem a libéré sa surcharge.");}
+  if(m._special)m._special=0;
+  if(m._shield>0)toast("🛡️ Le boss conserve "+m._shield+" points de bouclier.");
+  m._damageMult=1;
+};
 function heal(){if(!isMyTurnNow())return toast("⏳ Ce n’est pas ton tour !");if(P.pa<2)return toast("Pas assez de PA !");P.pa-=2;const h=(18+P.lv*2)*(P.cls=="Eniripsa"?2:1);P.hp=Math.min(maxHp(),P.hp+h);dmgT.push({x:P.x,y:P.y-60,t:"+"+h,c:"#2ecc71",a:1});sendCombatSync("heal",{hp:P.hp});ui(true)}
 function pot(){if(!isMyTurnNow())return toast("⏳ Ce n’est pas ton tour !");const i=Object.keys(P.inv).filter(k=>IT[k].t=="cons").sort((a,b)=>IT[b].heal-IT[a].heal)[0];if(!i)return toast("Aucune potion !");if(P.pa<1)return toast("Pas assez de PA !");P.pa--;P.hp=Math.min(maxHp(),P.hp+IT[i].heal);rem(i);if(ACTIVE_CHALL&&ACTIVE_CHALL.id=="sans_potion")failChallenge("potion utilisée");dmgT.push({x:P.x,y:P.y-60,t:"+"+IT[i].heal,c:"#2ecc71",a:1});sendCombatSync("heal",{hp:P.hp});ui(true)}
 
@@ -1424,7 +1578,7 @@ function runSingleEnemyAI(m){
     else if(dist<=MON_SP.bite.r&&m.pa>=3)sp=MON_SP.bite;
     else if(dist<=MON_SP.bolt.r&&m.pa>=3&&d.boss)sp=MON_SP.bolt;
     if(!sp)break;
-    m.pa-=sp.pa; const raw=Math.round((d.d*sp.m + R(-2,4))*rk); m.hit=10;
+    m.pa-=sp.pa; const raw=Math.round((d.d*sp.m + R(-2,4))*rk*(m._damageMult||1)*(P._tide&&d.boss?1.35:1)); m.hit=10;
     if(primary.side==="ally" && primary.ref){
       primary.ref.hp=Math.max(0,(primary.ref.hp||100)-raw);
       dmgT.push({x:primary.ref.ex+(R(-12,12)),y:primary.ref.ey-60,t:"-"+raw,c:"#85c1e9",a:1});
@@ -1457,6 +1611,12 @@ function finishMyTurn(){
   sendCombatSync("end_turn", { nextActiveId: next, seq: turnSeq });
   applyTurn(next);
 }
+function serializeCombatMob(e){
+  if(!e) return null;
+  const keys=["_shellHits","_shellBroken","_shield","_poison","_poisonDmg","_weaken","_rage","_damageMult","_special","_phases","_burrowUsed","_burrow","_quake","_mechTurn","_marked"];
+  const state={}; keys.forEach(k=>{if(e[k]!==undefined)state[k]=e[k];});
+  return {k:e.k,hp:Math.max(0,e.hp),alive:e.alive?1:0,gx:e.gx,gy:e.gy,pa:e.pa,pm:e.pm,state};
+}
 function sendCombatSync(subType, extra={}){
   if(!inC || !MP_STATE.enabled || !P) return;
   const withMobs = (subType==="atk" || subType==="mob_act" || subType==="snapshot");
@@ -1464,8 +1624,9 @@ function sendCombatSync(subType, extra={}){
     type: "AETH_COMBAT_SYNC", subType, cId: combatId, fromId: MP_STATE.clientId, fromName: P.name || P.cls, fromCls: P.cls, fromCol: P.col, fromLv: P.lv || 1,
     z: cur, px: P.gx, py: P.gy, php: P.hp, pmhp: maxHp(), ppa: P.pa, ppm: P.pm, pdown: meDown?1:0,
     seq: turnSeq, round: roundNo, activeId: activeActor ? activeActor.id : null, hostId: combatHostId,
-    prepLocked, prepRemainingSec,
-    ...(withMobs ? { mobs: ENEMIES.map(e=>({k:e.k,hp:Math.max(0,e.hp),alive:e.alive?1:0,gx:e.gx,gy:e.gy,pa:e.pa,pm:e.pm})) } : {}),
+    prepLocked, prepRemainingSec, blocks: COMBAT_BLOCKS,
+    pstate:{rooted:P._rooted||0,burning:P._burning||0,tide:P._tide||0,huntMark:P._huntMark||0,classShield:P._classShield||0,classBuff:P._classBuff||0},
+    ...(withMobs ? { mobs: ENEMIES.map(serializeCombatMob) } : {}),
     ...extra
   });
 }
@@ -1474,6 +1635,10 @@ const SEEN_CSYNC={}, SEEN_CSYNC_Q=[];
 function handleCombatSync(msg){
   if(!msg || msg.fromId===MP_STATE.clientId || msg.srv!==currentSrvName || msg.z!==cur || !inC || !P) return;
   if(!combatId || msg.cId!==combatId) return;
+  if(Array.isArray(msg.blocks)){
+    COMBAT_BLOCKS=msg.blocks.filter(o=>o&&Number.isInteger(o.x)&&Number.isInteger(o.y)&&o.x>=0&&o.x<18&&o.y>=0&&o.y<12);
+    COMBAT_BLOCK_LOOKUP=new Set(COMBAT_BLOCKS.map(o=>o.x+","+o.y));
+  }
   const key=msg.fromId+"|"+msg.subType+"|"+msg.ts;
   if(SEEN_CSYNC[key]) return;
   SEEN_CSYNC[key]=1; SEEN_CSYNC_Q.push(key);
@@ -1488,16 +1653,23 @@ function handleCombatSync(msg){
     al={ id: msg.fromId, name: msg.fromName || msg.fromCls || "Allié", cls: msg.fromCls || "Iop", col: msg.fromCol || "#5dade2", lv: msg.fromLv || 1, hp: msg.php || 100, mhp: msg.pmhp || 100, pa: msg.ppa ?? 6, pm: msg.ppm ?? 3, gx: msg.px ?? 3, gy: msg.py ?? 4, ex: (msg.px ?? 3)*T+25, ey: (msg.py ?? 4)*T+40, face: 1, atk: 0, hit: 0, dead: msg.pdown?1:0, lastMsg: now };
     ALLIES.push(al); toast("🛡️ " + al.name + " a rejoint le combat !");
   } else {
-    al.gx=msg.px ?? al.gx; al.gy=msg.py ?? al.gy; al.hp=msg.php ?? al.hp; al.mhp=msg.pmhp ?? al.mhp; al.pa=msg.ppa ?? al.pa; al.pm=msg.ppm ?? al.pm;
+    al.gx=msg.px ?? al.gx; al.gy=msg.py ?? al.gy; al.ex=al.gx*T+25; al.ey=al.gy*T+40;
+    al.hp=msg.php ?? al.hp; al.mhp=msg.pmhp ?? al.mhp; al.pa=msg.ppa ?? al.pa; al.pm=msg.ppm ?? al.pm;
   }
   al.lastMsg=now;
   if(msg.pdown){ al.dead=1; al.hp=0; }
+  if(msg.pstate) al.pstate={...msg.pstate};
   if(msg.hostId && msg.hostId===msg.fromId) combatHostId=msg.hostId;
 
   if(st==="join"){
     if(amCombatHost()) sendSnapshot(msg.fromId);
   } else if(st==="prep_close"){
     if(prepLocked) lockAndStartCombatNow(false, msg.startActiveId);
+  } else if(st==="move"){
+    al.gx=msg.gx ?? msg.px ?? al.gx; al.gy=msg.gy ?? msg.py ?? al.gy;
+    al.ex=al.gx*T+25; al.ey=al.gy*T+40;
+  } else if(st==="heal"){
+    al.hp=msg.hp ?? msg.php ?? al.hp;
   } else if(st==="atk"){
     al.atk=12;
     const tg=(typeof msg.targetIdx==="number") ? ENEMIES[msg.targetIdx] : null;
@@ -1566,7 +1738,7 @@ function lose(bc=true){
   if(isDungeonRoomZone(cur)&&DJ_RUN)leaveDungeon(false); else if(cur=="sanct")enter("sanct",120,260); else enter("village",460,360);
 }
 
-function sel(k){const s=SP.find(x=>x.k==k);if(P.lv<s.lv)return toast("Niveau "+s.lv+" requis !");P.sp=k;ui(true)}
+function sel(k){const s=currentSpells().find(x=>x.k==k);if(!s)return toast("Sort indisponible pour cette classe !");if(P.lv<s.lv)return toast("Niveau "+s.lv+" requis !");P.sp=k;ui(true)}
 
 let lastHudSig = "", lastCombatSig = "";
 function hud(force=false){
@@ -1576,7 +1748,7 @@ function hud(force=false){
   if(!force && sig === lastHudSig) return;
   lastHudSig = sig;
   const o=(c,v,t)=>`<div class=orb style="--c:${c}"><b>${v}</b><small>${t}</small></div>`;
-  $("hud").innerHTML=`<div class=orbs>${o("#c0392b",P.hp,"PV / "+m)}${inC?o("#2980b9",P.pa,"PA")+o("#27ae60",P.pm,"PM"):o("#d4af37",P.gold,"Oryons")}</div><div class=mid><div class=nm>${P.name||P.cls} · ${P.cls} · Niv. ${P.lv} <span>${inC?"Arène tactique":(Z[cur]?.n||cur)}</span></div><div class=xb><i style="width:${Math.max(0,Math.min(100,100*xv/xn))}%"></i><em>${P.lv>=100?"Paragon "+(P.par||0)+" · ":"XP "}${Math.round(xv)}/${xn}</em></div><div class=st>⚔️ Dégâts ${dr()} · ❤️ ${m} PV · 🔮 ${P.gold}</div></div><div class=menu><button onclick="invW()">🎒<small>Sac</small></button><button onclick="qW()">📜<small>Quêtes</small></button><button onclick="aW()">🏆<small>Succès</small></button><button onclick="wmap()">🗺️<small>Carte</small></button><button onclick="jobsW()">🛠️<small>Métiers</small></button><button onclick="djW()">🏰<small>Donjons</small></button><button onclick="saveW()">💾<small>Save</small></button><button onclick="returnToCharacterSelect()">👥<small>Persos</small></button><button onclick="srvW()">🌐<small>Serveurs</small></button></div>`;
+  $("hud").innerHTML=`<div class=orbs>${o("#c0392b",P.hp,"PV / "+m)}${inC?o("#2980b9",P.pa,"PA")+o("#27ae60",P.pm,"PM"):o("#d4af37",P.gold,"Oryons")}</div><div class=mid><div class=nm>${P.name||P.cls} · ${P.cls} · Niv. ${P.lv} <span>${inC?"Arène tactique":(Z[cur]?.n||cur)}</span></div><div class=xb><i style="width:${Math.max(0,Math.min(100,100*xv/xn))}%"></i><em>${P.lv>=100?"Éternité "+(P.par||0)+" · ":"XP "}${Math.round(xv)}/${xn}</em></div><div class=st>⚔️ Dégâts ${dr()} · ❤️ ${m} PV · 🔮 ${P.gold}</div></div><div class=menu><button onclick="invW()">🎒<small>Sac</small></button><button onclick="qW()">📜<small>Quêtes</small></button><button onclick="aW()">🏆<small>Succès</small></button><button onclick="wmap()">🗺️<small>Carte</small></button><button onclick="jobsW()">🛠️<small>Métiers</small></button><button onclick="djW()">🏰<small>Donjons</small></button><button onclick="saveW()">💾<small>Save</small></button><button onclick="returnToCharacterSelect()">👥<small>Persos</small></button><button onclick="srvW()">🌐<small>Serveurs</small></button></div>`;
 }
 function ui(force=false){
   if(!P)return;
@@ -1585,7 +1757,8 @@ function ui(force=false){
     const mh=maxHp(),tbar=$("tbar");
     renderPrepBar();
     const aliveE=ENEMIES.filter(e=>e.alive), eSummary=aliveE.map(e=>{const d=monSpec(e.k);return`${d.boss?'👑':''}${d.n}:${Math.max(0,e.hp)}/${d.hp}`}).join("|");
-    const cSig = `${P.hp}/${mh}|${P.pa}|${P.pm}|${turn}|${turnPos}|${prepRemainingSec}|${prepLocked}|${P.sp}|${eSummary}|${turnSeq}|${lastTimerSec}|${meDown}|${TURN_ORDER.length}|${activeActor?activeActor.id:""}`;
+    const focusMob=aliveE.find(e=>e===E)||aliveE[0];
+    const cSig = `${P.hp}/${mh}|${P.pa}|${P.pm}|${turn}|${turnPos}|${prepRemainingSec}|${prepLocked}|${P.sp}|${eSummary}|${turnSeq}|${lastTimerSec}|${meDown}|${TURN_ORDER.length}|${activeActor?activeActor.id:""}|${focusMob?focusMob.k:""}|${focusMob?focusMob._phases?.length||0:0}`;
     if(!force && cSig === lastCombatSig) return;
     lastCombatSig = cSig; refreshEndBtn();
     if(tbar){
@@ -1598,9 +1771,10 @@ function ui(force=false){
       }).join("") + `<span class="turn-pill" style="margin-left:auto;color:${secLeft<=8?"#e74c3c":"#f7dc6f"}">⏱ ${secLeft}s</span>`;
     }
     const eHtml=aliveE.map(e=>{const d=monSpec(e.k);return`<span style="color:${e===E?'#f4d03f':'#ddd'}">${d.boss?'👑':''}${d.n} (${Math.max(0,e.hp)}/${d.hp} PV)</span>`}).join(" · ");
+    const mechHtml=focusMob?`<div style="font-size:10px;color:#f7dc6f;margin-top:4px">${mobMechanicText(focusMob.k)}</div>`:"";
     const turnHint = meDown ? `<span style="color:#e74c3c">💀 K.O. — tu observes le combat</span>` : isPrepOpen() ? `<span style="color:#f4d03f">⏳ Préparation (${prepRemainingSec}s)</span>` : (isMyTurnNow() ? `<span style="color:#2ecc71">● Ton tour</span>` : `<span style="color:#f7dc6f">⏳ Tour : ${escapeHtmlChat(activeActor ? activeActor.name : "En cours")}</span>`);
-    $("cs").innerHTML=`<div class="d-ring" style="--dc:#c0392b"><b>${P.hp}</b><small>PV</small></div><div class="d-ring" style="--dc:#2980b9"><b>${P.pa}</b><small>PA/${maxPa()}</small></div><div class="d-ring" style="--dc:#27ae60"><b>${P.pm}</b><small>PM/${maxPm()}</small></div><div class="d-hp"><div class="d-hp-top"><span>${P.cls}</span><span>${P.hp}/${mh}</span></div><div class="d-hp-bar"><i style="width:${Math.max(0,Math.min(100,100*P.hp/mh))}%"></i></div><div style="font-size:10px;margin-top:2px">${turnHint}</div><div style="font-size:10px;margin-top:2px">${eHtml}</div></div>`;
-    $("sb").innerHTML=SP.map(s=>{const lk=P.lv<s.lv,act=P.sp==s.k;return`<button class="d-slot ${act?"active":""} ${lk?"locked":""}" title="${s.n} (${s.pa} PA)" onclick="sel('${s.k}')"><span class="ico">${s.i}</span><span class="cost">${s.pa} PA</span>${lk?`<span class="ulv">${s.lv}</span>`:""}</button>`}).join("")+`<button class="d-slot" title="Soin (2 PA)" onclick="heal()"><span class="ico">✨</span><span class="cost">2 PA</span></button><button class="d-slot" title="Potion (1 PA)" onclick="pot()"><span class="ico">🧪</span><span class="cost">1 PA</span></button>`;
+    $("cs").innerHTML=`<div class="d-ring" style="--dc:#c0392b"><b>${P.hp}</b><small>PV</small></div><div class="d-ring" style="--dc:#2980b9"><b>${P.pa}</b><small>PA/${maxPa()}</small></div><div class="d-ring" style="--dc:#27ae60"><b>${P.pm}</b><small>PM/${maxPm()}</small></div><div class="d-hp"><div class="d-hp-top"><span>${P.cls}</span><span>${P.hp}/${mh}</span></div><div class="d-hp-bar"><i style="width:${Math.max(0,Math.min(100,100*P.hp/mh))}%"></i></div><div style="font-size:10px;margin-top:2px">${turnHint}</div><div style="font-size:10px;margin-top:2px">${eHtml}${mechHtml}</div></div>`;
+    $("sb").innerHTML=currentSpells().map(s=>{const lk=P.lv<s.lv,act=P.sp==s.k;return`<button class="d-slot ${act?"active":""} ${lk?"locked":""}" title="${s.n} (${s.pa} PA) — ${s.desc||'Sort de classe'}" onclick="sel('${s.k}')"><span class="ico">${s.i}</span><span class="cost">${s.pa} PA</span>${lk?`<span class="ulv">${s.lv}</span>`:""}</button>`}).join("")+`<button class="d-slot" title="Soin (2 PA)" onclick="heal()"><span class="ico">✨</span><span class="cost">2 PA</span></button><button class="d-slot" title="Potion (1 PA)" onclick="pot()"><span class="ico">🧪</span><span class="cost">1 PA</span></button>`;
   } else {
     lastCombatSig = "";
   }
@@ -1634,7 +1808,7 @@ function applyGameState(payload, silent=false){
   if(payload.customItems){ for(const [k, obj] of Object.entries(payload.customItems)) IT[k] = { ...obj }; }
   const startX = Math.max(24, Math.min(896, (typeof payload.P.x === "number" && !Number.isNaN(payload.P.x)) ? payload.P.x : 460));
   const startY = Math.max(68, Math.min(496, (typeof payload.P.y === "number" && !Number.isNaN(payload.P.y)) ? payload.P.y : 260));
-  P = { ...payload.P, eq: { head:0, cape:0, weapon:0, amulet:0, ...(payload.P.eq || {}) }, inv: { ...(payload.P.inv || {}) }, x: startX, y: startY, tx: startX, ty: startY, hp: payload.P.hp || 100, pa: payload.P.pa || 6, pm: payload.P.pm || 3, sp: payload.P.sp || "hit", atk: 0, mv: 0 };
+  P = { ...payload.P, eq: { head:0, cape:0, weapon:0, amulet:0, ...(payload.P.eq || {}) }, inv: { ...(payload.P.inv || {}) }, x: startX, y: startY, tx: startX, ty: startY, hp: payload.P.hp || 100, pa: payload.P.pa || 6, pm: payload.P.pm || 3, sp: (classSpells(payload.P.cls).some(x=>x.k===payload.P.sp)?payload.P.sp:classSpells(payload.P.cls)[0].k), atk: 0, mv: 0 };
   S = { kills: 0, k: {}, q: 0, z: {}, tr: 0, ...(payload.S || {}), k: { ...((payload.S && payload.S.k) || {}) }, z: { ...((payload.S && payload.S.z) || {}) } };
   [qs,qp,A,DJA_DONE,ZMA_DONE,DJ_CLEARED,VZ].forEach(obj=>{ for(const k in obj) delete obj[k]; });
   Object.assign(qs, payload.qs||{}); Object.assign(qp, payload.qp||{}); Object.assign(A, payload.A||{});
@@ -2095,7 +2269,8 @@ function renderZoneChat(){
   if(zLbl) zLbl.textContent=(Z[cur]?.n)||cur;
   updateServerPresenceBadges();
   if(!log) return;
-  const msgs=MP_STATE.chatHistory.filter(m=>m.srv===currentSrvName&&m.z===cur).slice(-40);
+  const mutedIds=(()=>{try{return JSON.parse(localStorage.getItem("AETH_OWNER_LOCAL_MOD_V2")||"{}")?.muted||[]}catch(e){return []}})();
+  const msgs=MP_STATE.chatHistory.filter(m=>m.srv===currentSrvName&&m.z===cur&&!mutedIds.includes(m.senderId)).slice(-40);
   if(!msgs.length){ log.innerHTML=`<div style="color:#888;font-style:italic">Aucun message dans cette zone.</div>`; return; }
   const prevScroll = log.scrollTop;
   const wasNearBottom = (log.scrollHeight - log.clientHeight - log.scrollTop) < 24;
@@ -2244,7 +2419,13 @@ function drawMultiplayerPeers(c){
   if(!MP_STATE.enabled||!P||!gameOn) return;
   const now=Date.now();
   if(MP_STATE.myBubble){ if(now>MP_STATE.myBubble.until) MP_STATE.myBubble=null; else drawChatBubble(c,P.x,P.y-84,MP_STATE.myBubble.text); }
-  const peers=getZonePeers(cur); if(!peers.length) return;
+  // Instances séparées : hors combat on ne voit que les joueurs hors combat ;
+  // dans l'arène on ne voit que les membres du même combat.
+  const peers=getZonePeers(cur).filter(peer=>{
+    if(inC) return !!peer.inC && peer.cId===combatId;
+    return !peer.inC;
+  });
+  if(!peers.length) return;
   peers.forEach(peer=>{
     const px=peer.rx??peer.x, py=peer.ry??peer.y;
     hero(c,px,py,peer.cls||"Iop",peer.col||"#5dade2",peer.eq||{},peer.atk?8:tick,peer.atk?"atk":(peer.mv?"walk":"idle"),peer.face?1:0,inC?1.05:1);
@@ -2281,7 +2462,7 @@ function start(){
   S={kills:0,k:{},q:0,z:{},tr:0};
   [qs,qp,A,DJA_DONE,ZMA_DONE,DJ_CLEARED,VZ].forEach(obj=>{ for(const k in obj) delete obj[k]; });
   tut=0; DJ_RUN=null; inC=0; turn="p";
-  P={name:chosenName,cls:c,col:$("col").value,lv:1,xp:0,gold:SV.g,hp:CL[c].hp,pa:6,pm:CL[c].pm,x:120,y:260,tx:120,ty:260,face:1,mv:0,atk:0,sp:"hit",eq:{head:0,cape:0,weapon:0,amulet:0},inv:{potion:2}};
+  P={name:chosenName,cls:c,col:$("col").value,lv:1,xp:0,gold:SV.g,hp:CL[c].hp,pa:6,pm:CL[c].pm,x:120,y:260,tx:120,ty:260,face:1,mv:0,atk:0,sp:CLASS_SPELLS[c][0].k,eq:{head:0,cape:0,weapon:0,amulet:0},inv:{potion:2}};
   ACTIVE_CHAR_ID="ch_"+Date.now()+"_"+R(100,999);
   $("menu").classList.add("hidden"); $("game").classList.remove("hidden");
   bindCanvasEvents();
@@ -2601,7 +2782,7 @@ const OA=applyGameState;applyGameState=function(){const r=OA.apply(this,argument
       const label=st===2?"✅ Terminée":locked?"🔒 Prérequis non rempli":st===1?`⏳ ${Math.min(prog(q),q.c)}/${q.c}`:"📍 À prendre";
       const npc=NP[q.npc]?.n||q.npc;
       const dungeon=q.t==="dungeon"&&st===1&&req?`<button onclick="closeWin();enterDungeon('${q.k}')">Entrer dans l'épreuve</button>`:"";
-      h+=`<div class="it" style="display:block;opacity:${locked?.55:1};margin:6px 0"><b>${label} · ${q.n}</b><br><small>${q.d}</small><br><small>PNJ : ${npc} · Récompense : ${q.xp*6} XP, ${q.g} Oryons${q.it?", "+(IT[q.it]?.n||q.it):""}</small>${dungeon?`<br>${dungeon}`:""}</div>`;
+      h+=`<div class="it" style="display:block;opacity:${locked?.55:1};margin:6px 0"><b>${label} · ${q.n}</b><br><small>${q.d}</small><br><small>PNJ : ${npc} · Récompense : ${q.xp*4} XP, ${q.g*2} Oryons${q.it?", "+(IT[q.it]?.n||q.it):""}</small>${dungeon?`<br>${dungeon}`:""}</div>`;
     });
     win(h);
   };
@@ -2645,20 +2826,15 @@ const OA=applyGameState;applyGameState=function(){const r=OA.apply(this,argument
   const oldTalk2=talk;
   talk=function(n){
     if(n.id!=="archipelago_captain") return oldTalk2(n);
-    let h="<h3>⚓ Routes maritimes — Grand Archipel</h3><p>Chaque traversée coûte des Oryons. Il faut aussi le niveau indiqué, le sceau de l'île précédente et avoir achevé son chapitre.</p>";
-    ISLANDS.forEach((is,idx)=>{
-      const prev=idx===0?null:ISLANDS[idx-1],reqQ=prev?QUEST_ARCS[prev.id][7]:"q5",reqItem=prev?prev.key:"cristal";
-      const okQ=qs[reqQ]===2,okLv=P.lv>=is.level,okItem=(P.inv[reqItem]||0)>0,okGold=P.gold>=is.fee;
-      const enabled=okQ&&okLv&&okItem&&okGold;
-      h+=`<div class=it style="display:block"><b>🏝️ ${is.name}</b><br><small>Niveau ${is.level} · ${is.fee.toLocaleString("fr-FR")} Oryons · ${prev?prev.token:"Cristal brut"} · ${prev?"Chapitre "+prev.name:"Roi des Profondeurs vaincu"}</small><br><button ${enabled?"":"disabled"} onclick="sailIsland('${is.id}')">${enabled?"Payer et embarquer":"🔒 Conditions non remplies"}</button></div>`;
+    let h="<h3>⚓ Routes maritimes — Grand Archipel</h3><p>Toutes les îles sont accessibles gratuitement, quel que soit ton niveau ou ton nombre d’Oryons.</p>";
+    ISLANDS.forEach(is=>{
+      h+=`<div class=it style="display:block"><b>🏝️ ${is.name}</b><br><small>Accès libre · Aucun niveau, sceau, quête ou paiement requis</small><br><button onclick="sailIsland('${is.id}')">⛵ Embarquer gratuitement</button></div>`;
     });
     win(h);
   };
   window.sailIsland=function(id){
     const is=ISLANDS.find(x=>x.id===id);if(!is)return;
-    const idx=ISLANDS.indexOf(is),prev=idx?ISLANDS[idx-1]:null,reqQ=prev?QUEST_ARCS[prev.id][7]:"q5",reqItem=prev?prev.key:"cristal";
-    if(P.lv<is.level||qs[reqQ]!==2||!(P.inv[reqItem]>0)||P.gold<is.fee)return toast("⛔ Niveau, quête, sceau ou Oryons insuffisants.");
-    P.gold-=is.fee;rem(reqItem);closeWin();enter(ISLAND_ZONE_IDS[id][0],460,290);toast("⛵ Traversée payée : "+is.name);saveGameAuto(true);
+    closeWin();enter(ISLAND_ZONE_IDS[id][0],460,290);toast("⛵ Traversée gratuite : "+is.name+" — accès libre !");saveGameAuto(true);
   };
   // L'Archiviste est présent sur chaque île et ses quêtes sont acceptables uniquement dans l'ordre.
   const oldEnter=enter;
@@ -2750,7 +2926,17 @@ const OA=applyGameState;applyGameState=function(){const r=OA.apply(this,argument
     AC.push({n:"Tour des villages",d:"Visiter les 6 villages éparpillés",f:()=>VL.every(v=>S.z[v.id]),g:8000,x:4000},{n:"Légende d’Aethelgard",d:"Terminer toutes les quêtes du jeu",f:()=>Q.every(q=>qs[q.id]===2),g:20000,x:12000});
   }
   const lenQ=(q,k,m)=>{q.c=Math.round(q.c*k);q.xp=Math.round(q.xp*m);q.g=Math.round(q.g*m)};
-  const prevInit=initWorldGrid;initWorldGrid=function(){prevInit.apply(this,arguments);build()};
+  const prevInit=initWorldGrid;initWorldGrid=function(){
+    prevInit.apply(this,arguments);build();
+    Q.forEach(q=>{
+      if(q._difficultyRaised) return;
+      if((q.t==="kill"||q.t==="bring"||q.t==="talk") && q.c>=3){
+        q.c=Math.ceil(q.c*1.5);
+        if(q.d) q.d=q.d.replace(/\\d+/,String(q.c));
+      }
+      q._difficultyRaised=true;
+    });
+  };
   // Quête verrouillée : le PNJ explique quoi terminer d’abord
   const t0=talk;talk=function(n){const mine=Q.filter(q=>q.npc===n.id&&qs[q.id]!==2);if(mine.length&&!mine.some(q=>!q.req||qs[q.req]===2)){const q=mine[0],r=Q.find(x=>x.id===q.req);return dlg(n,"J’ai une mission pour toi, mais termine d’abord « "+(r?r.n:q.req)+" ».",[["OK",closeWin]])}t0(n)};
   // Décor : villes (maisons) et villages (HV + ateliers + puits comme au village de départ)
@@ -2771,6 +2957,131 @@ const OA=applyGameState;applyGameState=function(){const r=OA.apply(this,argument
     const s=ST.find(s=>mx>s.x-5&&mx<s.x+85&&my>s.y-5&&my<s.y+60);if(s){e.stopPropagation();hv(s.k);return}
     if(Math.hypot(mx-460,my-262)<40){e.stopPropagation();P.hp=maxHp();toast("💧 Le puits te rend tous tes PV.");ui(true)}
   },true);
+})();
+
+
+/* === COMPTE PROPRIETAIRE ET CONSOLE ADMIN AETHELGARD ===
+   Identifiant fixe : AethelgardOwner. Le mot de passe est choisi au premier lancement.
+   IMPORTANT : authentification locale au navigateur, pas une autorisation serveur.
+*/
+(function installOwnerAdmin(){
+  const OWNER_ID='AethelgardOwner';
+  const PASS_KEY='AETH_OWNER_PASSHASH_V2';
+  const MOD_KEY='AETH_OWNER_LOCAL_MOD_V2';
+  let ownerSession=false, panelOpen=false;
+  const readMods=()=>{try{return JSON.parse(localStorage.getItem(MOD_KEY)||'{"banned":[],"muted":[]}')}catch(e){return {banned:[],muted:[]}}};
+  const saveMods=o=>{try{localStorage.setItem(MOD_KEY,JSON.stringify(o))}catch(e){}};
+  const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  window.openAethOwnerLogin=function(){
+    if(!ACTIVE_ACCOUNT) return toast('Connecte-toi d’abord à ton compte joueur.');
+    if(document.getElementById('aethOwnerAuth')) return;
+    const first=!localStorage.getItem(PASS_KEY);
+    document.body.insertAdjacentHTML('beforeend',`<div id="aethOwnerAuth" style="position:fixed;inset:0;z-index:1000000;background:#000c;display:grid;place-items:center;padding:15px"><div style="width:min(390px,96vw);background:#17120e;border:2px solid #d4af37;padding:18px;border-radius:8px;color:#f5e6c4;text-align:left"><h2 style="color:#e5c45b;margin-top:0">👑 Compte propriétaire</h2><p style="font-size:12px;color:#c7b99f">Identifiant : <b>${OWNER_ID}</b></p><p style="font-size:12px">${first?'Première configuration : choisis ton mot de passe propriétaire.':'Saisis ton mot de passe propriétaire.'}</p><input id="aethOwnerPass" type="password" autocomplete="new-password" placeholder="Mot de passe (12 caractères minimum)" style="width:100%;padding:10px;background:#30271f;color:white;border:1px solid #8c7355;margin:6px 0"><div id="aethOwnerAuthMsg" style="font-size:11px;color:#f7dc6f;min-height:18px"></div><div style="display:flex;gap:8px"><button onclick="aethOwnerAuthenticate()" style="flex:1">${first?'Créer le compte':'Se connecter'}</button><button onclick="document.getElementById('aethOwnerAuth')?.remove()">Annuler</button></div><p style="font-size:10px;color:#d98880;margin-bottom:0">Ce verrou est local à ce navigateur. Il ne protège pas un serveur multijoueur.</p></div></div>`);
+    setTimeout(()=>$('aethOwnerPass')?.focus(),50);
+  };
+  window.aethOwnerAuthenticate=function(){
+    const input=$('aethOwnerPass'), pass=input?.value||'', msg=$('aethOwnerAuthMsg');
+    if(pass.length<12){if(msg)msg.textContent='Choisis au moins 12 caractères.';return;}
+    const old=localStorage.getItem(PASS_KEY), hash=hashPassSimple(pass);
+    if(!old){localStorage.setItem(PASS_KEY,hash);ownerSession=true;$('aethOwnerAuth')?.remove();toast('Compte propriétaire créé sur ce navigateur.');openPanel();return;}
+    if(old!==hash){if(msg)msg.textContent='Mot de passe incorrect.';return;}
+    ownerSession=true;$('aethOwnerAuth')?.remove();toast('Connexion propriétaire réussie.');openPanel();
+  };
+  function adminGuard(){if(!ownerSession){toast('Connexion propriétaire requise.');return false;}return true;}
+  function panelHtml(){
+    const peerOpts=Object.entries(MP_STATE.peers||{}).filter(([id,p])=>p&&id!==MP_STATE.clientId).map(([id,p])=>`<option value="${safe(id)}">${safe(p.name||p.cls||id)} · ${safe(id)}</option>`).join('');
+    const zoneOpts=Object.entries(Z).map(([id,z])=>`<option value="${safe(id)}" ${id===cur?'selected':''}>${safe(z.n)}</option>`).join('');
+    const itemOpts=Object.entries(IT).map(([id,it])=>`<option value="${safe(id)}">${safe(it.n||id)} (${safe(id)})</option>`).join('');
+    const mods=readMods();
+    return `<div id="aethAdminPanel" style="position:fixed;inset:0;z-index:999999;background:#000d;display:flex;align-items:center;justify-content:center;padding:12px"><div style="width:min(760px,98vw);max-height:94vh;overflow:auto;background:#17120e;color:#f5e6c4;border:2px solid #d4af37;border-radius:9px;padding:15px;text-align:left;box-shadow:0 0 35px #000"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;color:#e5c45b">👑 Administration · ${OWNER_ID}</h2><button onclick="toggleAethAdminPanel()">✕</button></div><p style="font-size:11px;color:#c7b99f">TAB : ouvrir/fermer · session propriétaire active</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+    <section style="background:#241c15;padding:10px;border:1px solid #6e5634"><h3>💰 Économie & progression</h3><div style="display:flex;gap:5px;flex-wrap:wrap"><button onclick="aethAdminGiveGold(10000)">+10 000 Oryons</button><button onclick="aethAdminGiveXP(10000)">+10 000 XP</button><button onclick="aethAdminLevel(1)">+1 niveau</button><button onclick="aethAdminLevel(10)">+10 niveaux</button><button onclick="aethAdminRemoveLevels(1)" style="background:#922b21">−1 niveau</button><button onclick="aethAdminRemoveLevels(10)" style="background:#922b21">−10 niveaux</button><button onclick="aethAdminAscension(1)">+1 Éternité</button><button onclick="aethAdminHeal()">❤️ Soin complet</button></div><label>Montant Oryons / XP</label><input id="aethAdminAmount" type="number" min="0" value="5000" style="width:100%;padding:7px"><button onclick="aethAdminGiveGold($('aethAdminAmount').value)">Donner Oryons</button> <button onclick="aethAdminGiveXP($('aethAdminAmount').value)">Donner XP</button><label style="display:block;margin-top:8px">Nombre de niveaux à retirer</label><input id="aethAdminRemoveLevelCount" type="number" min="1" max="100000" value="1" style="width:100%;padding:7px"><button onclick="aethAdminRemoveLevels($('aethAdminRemoveLevelCount').value)" style="background:#922b21">Retirer ces niveaux</button><div style="font-size:10px;color:#d7b98c;margin-top:5px">Les rangs d’Éternité sont retirés avant les niveaux classiques. La progression XP en cours est remise à zéro.</div></section>
+    <section style="background:#241c15;padding:10px;border:1px solid #6e5634"><h3>🎒 Objets</h3><select id="aethAdminItem" style="width:100%;padding:7px">${itemOpts}</select><input id="aethAdminItemCount" type="number" min="1" max="99999" value="1" style="width:100%;padding:7px"><button onclick="aethAdminGiveItem()">Donner l’objet</button> <button onclick="aethAdminRemoveItem()">Retirer l’objet</button><button onclick="aethAdminGivePotions(10)">+10 potions</button></section>
+    <section style="background:#241c15;padding:10px;border:1px solid #6e5634"><h3>🧭 Monde & personnage</h3><select id="aethAdminZone" style="width:100%;padding:7px">${zoneOpts}</select><button onclick="aethAdminTeleport()">Téléporter ici</button><button onclick="aethAdminResetMobs()">Réinitialiser les monstres de zone</button><button onclick="aethAdminHeal()">Restaurer PV</button></section>
+    <section style="background:#241c15;padding:10px;border:1px solid #6e5634"><h3>🛡️ Modération locale</h3><select id="aethAdminPeer" style="width:100%;padding:7px"><option value="">— Joueur connecté —</option>${peerOpts}</select><div style="display:flex;gap:5px;flex-wrap:wrap;margin:6px 0"><button onclick="aethAdminLocalAction('kick')">Kick local</button><button onclick="aethAdminLocalAction('ban')">Ban local</button><button onclick="aethAdminLocalAction('mute')">Mute local</button><button onclick="aethAdminLocalAction('unban')">Débannir local</button><button onclick="aethAdminLocalAction('unmute')">Démuter local</button></div><div style="font-size:10px;color:#e6b0aa">⚠️ Ces sanctions ne s’appliquent qu’à ton navigateur. Le relais actuel ne fournit pas d’API admin côté serveur.</div><div id="aethAdminModList" style="font-size:10px;margin-top:7px">Bannis localement : ${mods.banned.length} · Mutés localement : ${mods.muted.length}</div></section>
+    </div><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;border-top:1px solid #6e5634;padding-top:10px"><button onclick="aethOwnerLogout()" style="background:#7b241c">Déconnexion propriétaire</button><span style="font-size:10px;color:#d98880;max-width:480px">Sécurité : le compte est stocké localement. Pour des bans/kicks globaux et une vraie exclusivité, le serveur WebSocket doit vérifier les droits et gérer une base de données des comptes.</span></div></div></div>`;
+  }
+  function openPanel(){if(!adminGuard()||!P)return;if($('aethAdminPanel'))return;document.body.insertAdjacentHTML('beforeend',panelHtml());panelOpen=true;}
+  window.toggleAethAdminPanel=function(){if(!adminGuard())return;if($('aethAdminPanel')){$('aethAdminPanel').remove();panelOpen=false;}else openPanel();};
+  window.aethOwnerLogout=function(){ownerSession=false;$('aethAdminPanel')?.remove();panelOpen=false;toast('Session propriétaire fermée.');};
+  function refresh(){if(P){const cap=maxHp();P.hp=Math.max(0,Math.min(Number(P.hp)||0,cap));}if(typeof ui==='function')ui(true);if(typeof saveGameAuto==='function')saveGameAuto(true);if($('aethAdminPanel')){const old=$('aethAdminPanel');old.remove();openPanel();}}
+  window.aethAdminGiveGold=function(n){if(!adminGuard()||!P)return;P.gold=Math.max(0,Number(P.gold)||0)+Math.max(0,Math.floor(Number(n)||0));refresh();toast('Oryons ajoutés.');};
+  window.aethAdminGiveXP=function(n){if(!adminGuard()||!P)return;gain(Math.max(0,Math.floor(Number(n)||0)),0);refresh();};
+  window.aethAdminLevel=function(n){if(!adminGuard()||!P)return;let v=Math.max(0,Math.floor(Number(n)||0));while(v-->0){if(P.lv<100)P.lv++;else P.par=(P.par||0)+1;}P.hp=maxHp();refresh();};
+  window.aethAdminRemoveLevels=function(n){if(!adminGuard()||!P)return;let v=Math.max(0,Math.min(100000,Math.floor(Number(n)||0)));if(!v)return toast('Indique un nombre de niveaux valide.');let removed=0;while(v-->0){if((P.par||0)>0){P.par--;removed++;}else if(P.lv>1){P.lv--;removed++;}else break;}P.xp=0;P.px=0;P.hp=Math.min(Number(P.hp)||0,maxHp());refresh();toast(removed+' niveau(x)/rang(s) retiré(s). XP en cours réinitialisée.');};
+  window.aethAdminAscension=function(n){if(!adminGuard()||!P)return;if(P.lv<100)return toast('Niveau 100 requis.');P.par=(P.par||0)+Math.max(0,Math.floor(Number(n)||0));P.hp=maxHp();refresh();};
+  window.aethAdminHeal=function(){if(!adminGuard()||!P)return;P.hp=maxHp();refresh();};
+  window.aethAdminGivePotions=function(n){if(!adminGuard()||!P)return;add('potion',Math.max(0,Math.floor(Number(n)||0)));refresh();};
+  window.aethAdminGiveItem=function(){if(!adminGuard()||!P)return;const id=$('aethAdminItem')?.value,n=Math.max(1,Math.floor(Number($('aethAdminItemCount')?.value)||1));if(!id||!IT[id])return;add(id,n);refresh();toast('Objet ajouté à l’inventaire.');};
+  window.aethAdminRemoveItem=function(){if(!adminGuard()||!P)return;const id=$('aethAdminItem')?.value,n=Math.max(1,Math.floor(Number($('aethAdminItemCount')?.value)||1));if(!id||!P.inv[id])return toast('Cet objet est absent de l’inventaire.');P.inv[id]=Math.max(0,P.inv[id]-n);if(!P.inv[id])delete P.inv[id];refresh();};
+  window.aethAdminTeleport=function(){if(!adminGuard()||!P)return;if(inC)return toast('Impossible de téléporter pendant un combat.');const z=$('aethAdminZone')?.value;if(!Z[z])return;enter(z,460,260);refresh();};
+  window.aethAdminResetMobs=function(){if(!adminGuard()||!P)return;if(inC)return toast('Impossible pendant un combat.');if(typeof spawnZoneMobs==='function')spawnZoneMobs(cur);if(typeof draw==='function')draw();toast('Monstres de la zone réinitialisés.');};
+  window.aethAdminLocalAction=function(action){if(!adminGuard())return;const id=$('aethAdminPeer')?.value;if(!id)return toast('Choisis un joueur connecté.');const mods=readMods(),peer=MP_STATE.peers[id];if(action==='ban'||action==='kick'){if(!mods.banned.includes(id)&&action==='ban')mods.banned.push(id);delete MP_STATE.peers[id];}else if(action==='mute'){if(!mods.muted.includes(id))mods.muted.push(id);}else if(action==='unban')mods.banned=mods.banned.filter(x=>x!==id);else if(action==='unmute')mods.muted=mods.muted.filter(x=>x!==id);saveMods(mods);if(typeof renderPartyBar==='function')renderPartyBar();const label=peer?.name||id;toast(action.toUpperCase()+' local : '+label);refresh();};
+  document.addEventListener('keydown',ev=>{if(ev.key==='Tab'&&ownerSession){ev.preventDefault();if(!P)return;window.toggleAethAdminPanel();}else if(ev.key==='Escape'&&panelOpen){window.toggleAethAdminPanel();}},true);
+  // Bloque localement l'affichage des joueurs bannis sur cette installation.
+  const originalIngest=window.ingestPeerEncryptedFrame;
+  if(typeof originalIngest==='function')window.ingestPeerEncryptedFrame=function(enc,srv){originalIngest(enc,srv);const mods=readMods();for(const id of mods.banned)delete MP_STATE.peers[id];};
+})();
+
+
+/* === AETHELGARD WORLD SYSTEMS v1 ===
+   Interface client pour factions, guildes, alliances, agressions et file Kolizéum.
+   Les états métier sont validés par le serveur relais. */
+(()=>{
+  const state={player:null,guild:null,alliance:null,guildInvites:[],allianceInvites:[],queue:null};
+  let lastHello=0;
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function send(type,data={}){
+    if(typeof MP_STATE==='undefined'||!MP_STATE.ws||MP_STATE.ws.readyState!==WebSocket.OPEN)return toast('Relais non connecté. Réessaie dans un instant.');
+    const id=MP_STATE.clientId;
+    MP_STATE.ws.send(JSON.stringify({type,...data,id,fromId:id,srv:currentSrvName||'Aethelgard',name:P?.name||P?.cls||'Aventurier',lv:P?.lv||1,z:cur||'village'}));
+  }
+  function hello(force=false){if(!P||!gameOn)return;const now=Date.now();if(!force&&now-lastHello<1800)return;lastHello=now;send('AETH_WORLD_HELLO');}
+  function panel(){
+    const p=state.player||{},g=state.guild,a=state.alliance;
+    const faction=p.faction?`<b style="color:${p.faction==='Bonta'?'#85c1e9':'#e67e73'}">${esc(p.faction)}</b>`:`<button onclick="aethFaction('Bonta')">🪽 Rejoindre Bonta</button> <button onclick="aethFaction('Brakmar')">🔥 Rejoindre Brâkmar</button>`;
+    const guildBox=g?`<p><b>${esc(g.name)}</b> · rôle ${esc(g.roles?.[p.id]||'membre')}</p><button onclick="aethGuildLeave()">Quitter la guilde</button>`:`<label>Créer une guilde</label><input id="aethGuildName" maxlength="24" placeholder="Nom de guilde"><button onclick="aethGuildCreate()">Créer</button><label>Inviter le joueur (ID)</label><input id="aethGuildTarget" placeholder="ID du joueur"><button onclick="aethGuildInvite()">Envoyer invitation</button>`;
+    const allianceBox=a?`<p>🤝 Alliance : <b>${esc(a.name)}</b> · ${a.guilds?.length||1} guilde(s)</p><button onclick="aethAllianceLeave()">Quitter l’alliance</button>`:g?`<label>Créer une alliance</label><input id="aethAllianceName" maxlength="24" placeholder="Nom d’alliance"><button onclick="aethAllianceCreate()">Créer l’alliance</button><label>ID de guilde à inviter</label><input id="aethAllianceGuild" placeholder="ID de guilde"><button onclick="aethAllianceInvite()">Inviter une guilde</button>`:`<p>Rejoins une guilde pour créer ou rejoindre une alliance.</p>`;
+    const gi=(state.guildInvites||[]).map(v=>`<div>Guilde <b>${esc(v.name)}</b> <button onclick="aethGuildAccept('${esc(v.id)}')">Accepter</button></div>`).join('');
+    const ai=(state.allianceInvites||[]).map(v=>`<div>Alliance <b>${esc(v.name)}</b> <button onclick="aethAllianceAccept('${esc(v.id)}')">Accepter</button></div>`).join('');
+    return `<div id="aethWorldPanel" style="position:fixed;z-index:99990;inset:5vh 3vw;background:#17120ef5;border:2px solid #d4af37;border-radius:8px;padding:14px;color:#f5e6c4;text-align:left;overflow:auto;box-shadow:0 10px 40px #000"><button style="float:right" onclick="document.getElementById('aethWorldPanel').remove()">✕</button><h2 style="color:#d4af37;margin-top:0">⚔️ Factions & Vie communautaire</h2><p>Personnage : <b>${esc(P?.name||P?.cls||'Aventurier')}</b> · Niveau ${p.level||P?.lv||1}</p><section style="border-top:1px solid #6e5634;padding:8px 0"><h3>🪽 Alignement Bonta / Brâkmar</h3><p>Faction : ${faction}</p><small>Le choix est définitif dans cette version.</small></section><section style="border-top:1px solid #6e5634;padding:8px 0"><h3>🏰 Guildes</h3>${guildBox}</section><section style="border-top:1px solid #6e5634;padding:8px 0"><h3>🤝 Alliances</h3>${allianceBox}</section>${gi||ai?`<section style="border-top:1px solid #6e5634;padding:8px 0"><h3>📨 Invitations</h3>${gi}${ai}</section>`:''}<section style="border-top:1px solid #6e5634;padding:8px 0"><h3>🏆 Kolizéum</h3><p>Choisis un format pour rejoindre la file de matchmaking.</p><button onclick="aethKoli('1v1')">1 contre 1</button> <button onclick="aethKoli('2v2')">2 contre 2</button> <button onclick="aethKoli('3v3')">3 contre 3</button> <button style="background:#7b241c" onclick="aethKoliCancel()">Quitter la file</button><p id="aethKoliStatus" style="color:#f7dc6f">${state.queue?'Recherche en cours : '+esc(state.queue):'Aucune recherche en cours.'}</p></section><p style="font-size:10px;color:#c7b99f">Version 1 : factions, invitations, guildes, alliances et matchmaking côté serveur. Les combats PvP tactiques, les récompenses classées et les guerres de territoires nécessitent encore l’intégration au moteur de combat et à une base de données persistante.</p></div>`;
+  }
+  function open(){if(!P||!gameOn)return toast('Entre dans le jeu pour accéder aux systèmes sociaux.');hello(true);send('AETH_WORLD_GET');document.getElementById('aethWorldPanel')?.remove();document.body.insertAdjacentHTML('beforeend',panel());}
+  window.aethWorldPanel=open;
+  window.aethFaction=f=>send('AETH_FACTION_CHOOSE',{faction:f});
+  window.aethGuildCreate=()=>send('AETH_GUILD_CREATE',{name:document.getElementById('aethGuildName')?.value||''});
+  window.aethGuildInvite=()=>send('AETH_GUILD_INVITE',{toId:document.getElementById('aethGuildTarget')?.value||''});
+  window.aethGuildAccept=id=>send('AETH_GUILD_ACCEPT',{guildId:id});
+  window.aethGuildLeave=()=>send('AETH_GUILD_LEAVE');
+  window.aethAllianceCreate=()=>send('AETH_ALLIANCE_CREATE',{name:document.getElementById('aethAllianceName')?.value||''});
+  window.aethAllianceInvite=()=>send('AETH_ALLIANCE_INVITE',{guildId:document.getElementById('aethAllianceGuild')?.value||''});
+  window.aethAllianceAccept=id=>send('AETH_ALLIANCE_ACCEPT',{allianceId:id});
+  window.aethAllianceLeave=()=>send('AETH_ALLIANCE_LEAVE');
+  window.aethKoli=mode=>{state.queue=mode;send('AETH_KOLI_QUEUE',{mode});document.getElementById('aethWorldPanel')?.remove();open();};
+  window.aethKoliCancel=()=>{state.queue=null;send('AETH_KOLI_CANCEL');document.getElementById('aethWorldPanel')?.remove();open();};
+  window.aethAggro=id=>send('AETH_AGGRO_REQUEST',{toId:id});
+  const oldHandler=window.handleIncomingRelayMessage;
+  if(typeof oldHandler==='function')window.handleIncomingRelayMessage=function(raw){
+    let m=null;try{m=JSON.parse(typeof raw==='string'?raw:String(raw||''))}catch{}
+    if(m&&m.srv&&m.srv!==currentSrvName)return oldHandler(raw);
+    if(m?.type==='AETH_WORLD_STATE'){state.player=m.player||{};state.guild=m.guild||null;state.alliance=m.alliance||null;state.guildInvites=m.guildInvites||[];state.allianceInvites=m.allianceInvites||[];if(document.getElementById('aethWorldPanel')){document.getElementById('aethWorldPanel').remove();document.body.insertAdjacentHTML('beforeend',panel())}return}
+    if(m?.type==='AETH_WORLD_ERROR'){toast('⚠️ '+(m.message||'Action impossible.'));return}
+    if(m?.type==='AETH_WORLD_NOTICE'){toast('📣 '+m.message);return}
+    if(m?.type==='AETH_WORLD_INVITE'){const label=m.kind==='guild'?'guilde':'alliance';if(confirm(`Invitation à rejoindre ${label} ${m.guild?.name||m.alliance?.name||''}. Accepter ?`))send(m.kind==='guild'?'AETH_GUILD_ACCEPT':'AETH_ALLIANCE_ACCEPT',m.kind==='guild'?{guildId:m.guild.id}:{allianceId:m.alliance.id});return}
+    if(m?.type==='AETH_AGGRO_INCOMING'){const yes=confirm(`${m.invite.fromName} de la faction adverse te propose une agression. Accepter ?`);send('AETH_AGGRO_REPLY',{accept:yes});return}
+    if(m?.type==='AETH_AGGRO_READY'){toast('⚔️ Défi accepté ! Match PvP '+m.matchId+' prêt — moteur de combat à connecter.');return}
+    if(m?.type==='AETH_AGGRO_DECLINED'){toast('Le joueur a refusé le défi.');return}
+    if(m?.type==='AETH_KOLI_QUEUED'){state.queue=m.mode;toast('🏆 Recherche Kolizéum '+m.mode+' lancée.');return}
+    if(m?.type==='AETH_KOLI_CANCELLED'){state.queue=null;toast('Recherche Kolizéum annulée.');return}
+    if(m?.type==='AETH_KOLI_MATCH_FOUND'){state.queue=null;toast('🏆 Match trouvé en '+m.mode+' ! Les équipes sont prêtes, mais le combat tactique n’est pas encore branché.');return}
+    return oldHandler(raw);
+  };
+  // Ajoute un bouton d'accès discret, sans remplacer le HUD existant.
+  function addButton(){if(document.getElementById('aethWorldBtn'))return;const b=document.createElement('button');b.id='aethWorldBtn';b.textContent='⚔️ Factions / Guildes';b.style.cssText='position:fixed;right:10px;bottom:10px;z-index:99980;background:#49351e;border:2px solid #d4af37;padding:9px;color:#fff;font-weight:bold';b.onclick=open;document.body.appendChild(b)}
+  const oldInit=window.initRealtimeMultiplayer;if(typeof oldInit==='function')window.initRealtimeMultiplayer=function(){const r=oldInit.apply(this,arguments);addButton();setTimeout(()=>hello(true),500);return r};
+  const oldBroadcast=window.broadcastRealtimePeer;if(typeof oldBroadcast==='function')window.broadcastRealtimePeer=function(){const r=oldBroadcast.apply(this,arguments);hello(false);return r};
+  const oldMenu=window.openPeerContextMenu;if(typeof oldMenu==='function')window.openPeerContextMenu=function(peer,ev){const r=oldMenu.apply(this,arguments);const menu=document.getElementById('peerCtxMenu');if(menu&&peer&&peer.id!==MP_STATE.clientId){const b=document.createElement('button');b.textContent='⚔️ Proposer une agression (faction adverse)';b.onclick=()=>{hidePeerMenu();aethAggro(peer.id)};menu.appendChild(b)}return r};
+  addButton();
 })();
 
 </script></body></html>
